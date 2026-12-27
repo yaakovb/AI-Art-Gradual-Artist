@@ -55,6 +55,8 @@ When a descriptor is fuzzy, the skill produces a **graded set of five images** a
 | **Filenames / axis slots** | `low`, `mid-low`, `mid`, `mid-high`, `high` (see [Grade ↔ slot ↔ generation map](#grade--axis-slot--generation-map)). |
 | **Parallelism** | Phase 2: **image 2** and **image 4** together after image 1. Phase 3: **image 3** and **image 5** together after phase 2. Agent may run parallel when the environment allows; sequential is OK if parallel is unavailable. |
 | **src / handoff** | **No `src/` for v1** — paths and brief pass through the agent + SKILL only. |
+| **Constants (#8)** | **Standard defaults** for asset-like subjects; **user-declared** when only one facet should move — see [locked #8](#8--constant-locks-locked). |
+| **Failures (#9)** | **Stop** on error; short notice (what/when); present **partial** results if any — see [locked #9](#9--failures-locked). |
 
 ---
 
@@ -161,7 +163,7 @@ flowchart TD
 
 ## Marketplace
 
-Separate listing with this repo URL. Packaging rules at publish time TBD (open question #10).
+Separate listing with this repo URL. Agensi packaging/layout: deferred until all three skills ship ([#10 resolved](#open-questions-still-open)).
 
 ## Skill document
 

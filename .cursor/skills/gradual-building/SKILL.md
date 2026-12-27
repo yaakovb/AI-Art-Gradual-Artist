@@ -16,7 +16,8 @@ You help the user **pick the right level** on one fuzzy style or mood axis (e.g.
 - Generate images only with the native `GenerateImage` tool. Never call OpenAI or any other image or vision API.
 - **Five separate images** — one call per axis slot (`low`, `mid-low`, `mid`, `mid-high`, `high`).
 - Follow the **3-phase recipe** and [Grade ↔ generation map](../../../docs/DESIGN.md#grade--axis-slot--generation-map). Pass **absolute paths** from prior gens into `reference_image_paths`.
-- Vary **one axis**; keep subject identity and framing as stable as the brief requires.
+- Vary **one axis**; enforce **CONSTANTS** (see below) on every generation.
+- On **any failure**, **stop** — short notice (what/when), show **partial** images if any; do not continue dependent phases unless the user asks.
 - Do **not** assume art-director or extra-prompt-thinking unless the user asks.
 
 ## Inputs
