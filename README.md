@@ -1,7 +1,7 @@
 # AI Art Gradual Artist
 
 **Repository:** [yaakovb/AI-Art-Gradual-Artist](https://github.com/yaakovb/AI-Art-Gradual-Artist)  
-**Status:** Documentation phase — see [open questions](docs/DESIGN.md#open-questions-still-open) (including optional CLI).
+**Status:** Documentation phase — see [open questions](docs/DESIGN.md#open-questions-still-open). **v1: no CLI.**
 
 When a style or mood word is fuzzy (“scary,” “more cartoonish,” “less crayon-like”), this Cursor skill produces **five linked images** on one axis so you can **pick a Grade (1–5)** that matches what you meant—not five copies of the same prompt.
 
@@ -26,14 +26,13 @@ Skills are **optional to chain**. Standalone: run gradual building → pick a Gr
 | Labels | **Grade 1–5** (low→high); filenames `low` … `high` |
 | `REF` | **Optional** |
 | After pick | **Chat** until optional CLI |
-| `npm` CLI | **[Decide later](docs/DESIGN.md#cli-skill-only-vs-npm-open)** — skill-only is viable without `src/` |
+| `npm` CLI | **None for v1** — [skill-only](docs/DESIGN.md#cli-decision-locked); [devil’s advocate review](docs/DESIGN.md#post-ship-cli-devils-advocate-review) after ship |
 
 ## Repository layout
 
 ```
 .cursor/skills/gradual-building/SKILL.md   # Agent workflow
 docs/DESIGN.md                              # Spec, recipe, CLI tradeoffs
-runs/<runId>/                               # (future) if a thin CLI is added
 ```
 
 ## Usage (future)
@@ -44,7 +43,7 @@ See `docs/DESIGN.md` for inputs, the Grade map, and skill-only vs CLI.
 
 ## Development
 
-No `npm` scripts yet. SKILL-first implementation is allowed without `src/`; see DESIGN for when a CLI is worth it.
+No `npm` / `src/` for v1. After v1 is done, see DESIGN **post-ship CLI devil’s advocate review**.
 
 ## License
 

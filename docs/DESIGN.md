@@ -40,7 +40,7 @@ When a descriptor is fuzzy, the skill produces a **graded set of five images** a
 | Delivery | **Five separate** `GenerateImage` calls |
 | Default series length | **5** |
 | GitHub repo | **yaakovb/AI-Art-Gradual-Artist** |
-| **`npm` CLI** | **Decide later** — see [CLI: skill-only vs npm](#cli-skill-only-vs-npm-open) |
+| **`npm` CLI** | **No CLI for v1** — skill-only; see [CLI decision](#cli-decision-locked) and [post-ship review](#post-ship-cli-devils-advocate-review) |
 | **`REF`** | **Optional** — style/identity lock when needed |
 | After user picks | **Chat for now** — on-disk JSON only if CLI is added |
 
@@ -54,7 +54,7 @@ When a descriptor is fuzzy, the skill produces a **graded set of five images** a
 | **User-facing labels** | **Grade 1–5** where **Grade 1 = lowest** on the axis and **Grade 5 = highest**. Do **not** use `step-01` … `step-05`. |
 | **Filenames / axis slots** | `low`, `mid-low`, `mid`, `mid-high`, `high` (see [Grade ↔ slot ↔ generation map](#grade--axis-slot--generation-map)). |
 | **Parallelism** | Phase 2: **image 2** and **image 4** together after image 1. Phase 3: **image 3** and **image 5** together after phase 2. Agent may run parallel when the environment allows; sequential is OK if parallel is unavailable. |
-| **src / handoff** | **Not required** for v1 — paths and brief pass through the agent + SKILL; optional thin CLI later for `runs/` manifest (see [CLI](#cli-skill-only-vs-npm-open)). |
+| **src / handoff** | **No `src/` for v1** — paths and brief pass through the agent + SKILL only. |
 
 ---
 
@@ -157,8 +157,7 @@ flowchart TD
 
 ## Artifacts
 
-- **Skill-only (default):** five image paths + chosen Grade in chat; on Cloud Agent, copy display paths to `/opt/cursor/artifacts/` when needed.
-- **With CLI (optional):** `runs/<runId>/manifest.json` with slot → path, chosen Grade, inputs — see [CLI](#cli-skill-only-vs-npm-open).
+- **v1 (locked):** five image paths + chosen **Grade** recorded in **chat** only; on Cloud Agent, copy display paths to `/opt/cursor/artifacts/` when needed. No `runs/` folder in v1.
 
 ## Marketplace
 
@@ -170,44 +169,62 @@ Separate listing with this repo URL. Packaging rules at publish time TBD (open q
 
 ---
 
-## CLI: skill-only vs npm (open)
+## CLI decision (locked)
 
-**Open question #4b:** Should the first marketplace drop be **SKILL-only**, or should we ship a small **`npm run …` CLI** first (like art-director, but thinner)?
+**Yaakov (2026-12-27): v1 ships without an `npm` CLI** — no `package.json`, no `src/`, no `runs/` bookkeeping. The skill passes image paths between phases via the agent and the checklist in `SKILL.md`.
 
-The CLI is **not** required to pass image paths from phase to phase—the agent can read each `GenerateImage` result and call the next step. The CLI question is about **persistence, validation, and ergonomics**, not about whether the recipe is possible.
+A CLI is **not** required for the recipe; it would only add persistence, validation, and handoff ergonomics. We explicitly deferred it for v1.
 
-### Skill-only (SKILL.md + `GenerateImage`)
+### How v1 works (skill-only)
 
-| Pros | Cons |
-|------|------|
-| No `package.json`, `npm install`, or TypeScript surface | Agent may confuse gen IDs (1–5) vs Grades vs filenames |
-| Faster to ship and iterate on the recipe in one file | No standard on-disk record of which Grade was picked |
-| Same pattern as many marketplace skills | Harder to test “manifest complete” automatically |
-| Fits “pick in chat” until you want `runs/` | Re-running or handoff to art-director relies on chat context |
+SKILL provides the phase checklist, mapping table, and ref rules. The agent stores paths in the turn, presents Grades 1–5, records the user’s choice in chat.
 
-**How it works:** SKILL gives the phase checklist, mapping table, and ref rules. The agent stores paths in the turn, presents Grades 1–5, writes the user’s choice in chat.
+| Pros (why we chose this) | Cons (accepted for v1) |
+|--------------------------|-------------------------|
+| No Node/npm for users or marketplace | Agent may confuse gen IDs vs Grades vs slots |
+| Fastest path to a working skill | No standard on-disk pick / manifest |
+| Recipe can evolve in one file | Art-director chaining relies on chat context |
+| Matches “pick in chat” product decision | Harder to automated-test “all five slots filled” |
 
-### With npm CLI (thin recorder, not a full art-director loop)
+### What a future CLI would have been (reference)
 
-Example commands (illustrative, not implemented):
+Illustrative only — **not in v1:**
 
-- `init --subject … --axis …` → `runId`, `runs/<id>/`
-- `record --run … --slot mid --image <path>` after each generation
-- `refs --run … --for mid-high` → prints paths for phase 3a
-- `finalize --run … --grade 4` → `summary.md` + `selection.json`
+- `init` / `record` / `refs` / `finalize` → `runs/<id>/manifest.json`, `selection.json`
+- Fewer ref mix-ups; durable handoff to art-director
 
-| Pros | Cons |
-|------|------|
-| Single manifest: slot → path, inputs, chosen Grade | Users need Node ≥20 and `npm install` |
-| Fewer ref mix-ups; phase 3 refs come from files | Another repo to maintain (schemas, tests) |
-| Easier art-director handoff (“use `runs/foo/selection.json`”) | Overkill if the skill stays chat-first forever |
-| Can add `npm run check` for manifest rules | Not the same *need* as art-director’s critic/`NEXT:` enforcement |
+| Pros if we add later | Cons of adding |
+|----------------------|----------------|
+| Slot → path manifest; chosen Grade on disk | Maintenance, `npm install`, docs drift |
+| Testable invariants | Risk of over-building vs art-director |
 
-**How it works:** Agent still calls `GenerateImage`; after each call it runs `record` so the CLI owns paths. Optional `finalize` when the user picks a Grade.
+---
 
-### Recommendation (for discussion)
+## Post-ship: CLI devil’s advocate review
 
-Ship **skill-only first** with the locked recipe and mapping table in SKILL. Add a **thin CLI** only if real runs show path/grade mistakes or you want durable `runs/` for marketplace / art-director chaining.
+**Mandatory after v1 is “done”** (SKILL exercised on real runs, docs merged, marketplace path clear—or when Yaakov asks): the **Coding agent** runs a **strong devil’s advocate** session and reports whether we should add a thin CLI.
+
+The agent must **argue for adding a CLI**, not defend the current choice. Yaakov decides whether to open a follow-up.
+
+### Evidence to gather
+
+- Real runs: wrong refs, swapped slots, wrong Grade map, incomplete five images.
+- Handoff pain to art-director (user repeating paths/grades).
+- Users asking to “save” or “resume” a ladder.
+- Marketplace / Agensi needing a standard `runs/` layout.
+
+### Devil’s advocate prompts (use these)
+
+1. **Reliability:** How many failures came from the agent holding paths in chat instead of a manifest? Would `record` after each `GenerateImage` have prevented them?
+2. **IDs:** Did anyone confuse generation image 4 with Grade 4? Would fixed slot files make that impossible?
+3. **Handoff:** Would `selection.json` (Grade, path to chosen slot, axis, subject) have saved a full re-explain to art-director?
+4. **Support:** Can we debug user issues without a run folder? Is chat-only a support dead end?
+5. **Parity:** Art-director users already run `npm run art`; are we forcing two ergonomics in one “suite”?
+6. **Testing:** Without `npm run check`, can we regression-test the recipe when SKILL edits land?
+
+### Output
+
+Short write-up: **recommend CLI / keep skill-only / hybrid** (e.g. optional CLI), with concrete incidents or “none observed.” File in repo or Project `internal/` per process; link from a GitHub issue if we open one.
 
 ---
 
@@ -215,7 +232,6 @@ Ship **skill-only first** with the locked recipe and mapping table in SKILL. Add
 
 | # | Question |
 |---|----------|
-| **4b** | **CLI timing:** skill-only first marketplace drop vs CLI before publish; if CLI, exact commands and `selection.json` schema. |
 | **8** | **Constant locks:** mandatory checklist in SKILL (pose, camera, plain background) vs minimal guidance? |
 | **9** | **Failed / uneven steps:** retry one image, redo phase, or best-effort? |
 | **10** | **Agensi:** required repo layout beyond `.cursor/skills/` + README? |
@@ -226,6 +242,7 @@ Ship **skill-only first** with the locked recipe and mapping table in SKILL. Add
 | # | Resolution |
 |---|------------|
 | **6** | Ladder UX: **Grades 1–5** low→high; fixed recipe above (not user-chosen gen order). |
+| **4b** | **No CLI for v1** (2026-12-27); [post-ship devil’s advocate review](#post-ship-cli-devils-advocate-review) before any CLI work. |
 | **11** | Cloud push access — granted 2026-12-25. |
 
 ---

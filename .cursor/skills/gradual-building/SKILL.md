@@ -42,7 +42,7 @@ Ask only for what is missing:
 - [ ] Phase 2 (parallel if possible): image 2 → high (Grade 5) ref [mid]; image 4 → low (Grade 1) ref [mid]
 - [ ] Phase 3 (parallel if possible): image 3 → mid-high (Grade 4) refs [mid, high]; image 5 → mid-low (Grade 2) refs [mid, low]
 - [ ] Present Grades 1–5 low→high (not generation order)
-- [ ] User picks a Grade; confirm in chat (on-disk JSON only if CLI exists later)
+- [ ] User picks a Grade; confirm in chat (v1: no CLI, no on-disk selection file)
 - [ ] (Optional suggestion) Offer art-director with refined DESC — only if user wants
 ```
 
@@ -78,4 +78,4 @@ Summarize inputs, show five images in Grade order, state the chosen Grade. On Cl
 
 ---
 
-See [docs/DESIGN.md](../../../docs/DESIGN.md) including [CLI: skill-only vs npm](../../../docs/DESIGN.md#cli-skill-only-vs-npm-open).
+See [docs/DESIGN.md](../../../docs/DESIGN.md). v1 is **skill-only** (no `npm` CLI). After v1, Coding runs the [CLI devil’s advocate review](../../../docs/DESIGN.md#post-ship-cli-devils-advocate-review).
