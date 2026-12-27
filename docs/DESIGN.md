@@ -228,14 +228,85 @@ Short write-up: **recommend CLI / keep skill-only / hybrid** (e.g. optional CLI)
 
 ---
 
+## Open decisions — guides (#8, #9, #12)
+
+Answer in the Coding chat before fleshing out production `SKILL.md` behavior beyond the locked recipe.
+
+### #8 — Constant locks (what must stay the same across all five images?)
+
+**Why it matters:** The ladder is one **axis** (e.g. scarier). If pose, camera, or background drift, you are comparing apples to oranges and Grades become meaningless.
+
+**Spectrum:**
+
+| Approach | What the SKILL says | Upside | Downside |
+|----------|---------------------|--------|----------|
+| **A. Minimal** | “Keep subject identity stable”; no fixed list | Flexible for icons, scenes, characters | Model drifts; uneven ladders |
+| **B. Standard (art-director-adjacent)** | Same subject & framing; **plain light-gray background**; full asset in frame with padding; **no text** | Comparable steps; matches art-director habits | Wrong for “scene gets scarier” if background must change |
+| **C. Strict checklist** | B + locked **pose** and **camera angle** unless user overrides | Best comparability for game assets | Fights user intent (“only the expression changes”) |
+| **D. User-declared constants** | Agent asks: “What must **not** change?” once; writes `CONSTANTS` in brief | Respects intent | Extra question; user may not know |
+
+**Typical failures without locks:** step `high` zooms in; `low` changes outfit; background swaps from gray to black — user picks a Grade for the wrong reason.
+
+**Recommendation (for discussion):** Default **B** for asset-like `SUBJECT`s (icon, character, prop); allow **D** when the user’s words imply only one facet moves (“only scariness of the **face**”, “same sword, scarier mood”). Encode in SKILL: state `CONSTANTS` in chat before phase 1.
+
+---
+
+### #9 — Failed or uneven steps (retries)
+
+**Why it matters:** One bad `GenerateImage` breaks interpolation (phase 3 needs both endpoints). Uneven quality still lets the user pick, but misleads calibration.
+
+**Scenarios:**
+
+1. **Tool error / empty result** — no path to pass forward.
+2. **Wrong axis** — image is higher than it should be vs neighbors.
+3. **Constants violated** — pose/background drifted but gen “succeeded”.
+
+**Options:**
+
+| Policy | Behavior | Pros | Cons |
+|--------|----------|------|------|
+| **Retry one slot** | Same phase/slot, up to **N** attempts (e.g. 2); then ask user | Cheap; doesn’t discard good images | May still get uneven ladder |
+| **Redo dependent branch** | If `mid-high` fails, redo `high` then `mid-high` | Fixes broken refs | More generations |
+| **Redo from mid** | If phase 2/3 unusable, regenerate from `mid` anchor | Clean slate | Expensive |
+| **Best-effort** | Show what we have; warn which Grade is suspect | Always finishes | Poor UX for picking |
+| **User gate** | After each phase (or on failure), show preview; user says continue / retry | Control | Slower |
+
+**Dependencies:** Phase 3 **cannot** run until phase 2 paths exist for both branches. SKILL should say: **block phase 3** until `low`, `mid`, and `high` paths are valid.
+
+**Recommendation (for discussion):** **Retry one slot** up to 2 times on tool failure; on **constant violation** or obviously wrong axis, retry that slot once with a corrected prompt. If still bad, **user gate** (show five, mark suspect Grades, offer regen of one slot). Avoid full “redo from mid” unless user asks.
+
+---
+
+### #12 — Elaboration depth (how much thinking before each gen?)
+
+**Why it matters:** Your recipe relies on **reference chaining**, not five standalone prompts. The model still needs clear **axis language** in each `description`.
+
+**Options:**
+
+| Mode | When | Pros | Cons |
+|------|------|------|------|
+| **Once (master brief)** | Before phase 1 only: subject, axis, constants, what “mid/low/high/between” mean | Consistent story; less chatter | Later steps may under-specify “between 1 and 2” |
+| **Per slot addendum** | Keep master brief; before each `GenerateImage` add 2–4 sentences: slot, refs, axis intent for **this** image | Sharp phase 3 “between” instructions | Longer SKILL; more tokens |
+| **Hybrid (recommended candidate)** | Master brief once; **short slot line** before each of the five calls | Balance | Slightly more complex SKILL |
+
+**Example hybrid:**
+
+- **Master (phase 1):** “Cartoon sword icon, same silhouette. Axis: scary. Constants: side view, plain gray bg, no text. Mid = moderately ominous…”
+- **Per slot:** “Slot `high`: scarier than ref mid, same constants.” / “Slot `mid-high`: between mid and high on scary, same constants.”
+
+**Relation to “extra prompt thinking”:** Elaboration here is **ladder-specific**, not ~10 global style approaches. Do not duplicate that skill unless the user asks.
+
+**Recommendation (for discussion):** **Hybrid** — one master brief in chat (user can see it), plus a mandatory one-line **slot intent** in each `GenerateImage` `description` (or prefixed paragraph).
+
+---
+
 ## Open questions still open
 
-| # | Question |
-|---|----------|
-| **8** | **Constant locks:** mandatory checklist in SKILL (pose, camera, plain background) vs minimal guidance? |
-| **9** | **Failed / uneven steps:** retry one image, redo phase, or best-effort? |
-| **10** | **Agensi:** required repo layout beyond `.cursor/skills/` + README? |
-| **12** | **Elaboration depth:** once before phase 1 only, or a short brief update before each of the five gens? |
+| # | Question | Guide |
+|---|----------|--------|
+| **8** | **Constant locks** | [#8 — Constant locks](#8--constant-locks-what-must-stay-the-same-across-all-five-images) |
+| **9** | **Failed / uneven steps** | [#9 — Failed or uneven steps](#9--failed-or-uneven-steps-retries) |
+| **12** | **Elaboration depth** | [#12 — Elaboration depth](#12--elaboration-depth-how-much-thinking-before-each-gen) |
 
 **Resolved (were open):**
 
@@ -243,6 +314,7 @@ Short write-up: **recommend CLI / keep skill-only / hybrid** (e.g. optional CLI)
 |---|------------|
 | **6** | Ladder UX: **Grades 1–5** low→high; fixed recipe above (not user-chosen gen order). |
 | **4b** | **No CLI for v1** (2026-12-27); [post-ship devil’s advocate review](#post-ship-cli-devils-advocate-review) before any CLI work. |
+| **10** | **Agensi / marketplace layout** — decide when **all three** skills (art-director, gradual-building, extra-prompt-thinking) are finished; no blocker for gradual-building v1 docs/impl. |
 | **11** | Cloud push access — granted 2026-12-25. |
 
 ---
