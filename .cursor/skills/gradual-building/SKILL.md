@@ -1,71 +1,81 @@
 ---
 name: gradual-building
-description: Produces a graded series of separate images along one fuzzy style axis (default five steps, e.g. least-to-most scary) so the user can pick the level they meant. Use when a mood or adjective is hard to phrase in a single prompt. Optional follow-on to art-director is suggested only, not required.
+description: Picks the right level on one fuzzy style axis by generating five linked images (middle anchor, parallel high/low branches, interpolations) using separate GenerateImage calls and reference chaining. User chooses Grade 1–5. Optional art-director follow-on is suggested only.
 ---
 
 # Gradual Building
 
-> **DRAFT OUTLINE — not for production use.**  
-> Remaining ambiguities: [docs/DESIGN.md](../../../docs/DESIGN.md#open-questions-still-open).  
-> **Locked:** separate `GenerateImage` per step (default 5); repo [AI-Art-Gradual-Artist](https://github.com/yaakovb/AI-Art-Gradual-Artist).
+> **DRAFT** — follow [docs/DESIGN.md](../../../docs/DESIGN.md) for the locked recipe and mapping table.
 
-You help the user **pick the right level** on one fuzzy style or mood axis (e.g. how scary) by generating a **graded set of images** along that dimension, then asking which image matches what they meant.
+You help the user **pick the right level** on one fuzzy style or mood axis (e.g. how scary) by generating **five linked images** along that dimension, then asking which **Grade (1–5)** matches what they meant.
 
-## Hard rules (intended)
+**Not in scope:** five independent prompts, composite grids, or `step-01` labels.
+
+## Hard rules
 
 - Generate images only with the native `GenerateImage` tool. Never call OpenAI or any other image or vision API.
-- **One image per step** — no single composite grid/sheet for the series.
-- Vary **one axis at a time**; keep subject identity, pose, and framing as stable as the brief requires.
+- **Five separate images** — one call per axis slot (`low`, `mid-low`, `mid`, `mid-high`, `high`).
+- Follow the **3-phase recipe** and [Grade ↔ generation map](../../../docs/DESIGN.md#grade--axis-slot--generation-map). Pass **absolute paths** from prior gens into `reference_image_paths`.
+- Vary **one axis**; keep subject identity and framing as stable as the brief requires.
 - Do **not** assume art-director or extra-prompt-thinking unless the user asks.
 
 ## Inputs
 
 Ask only for what is missing:
 
-- `SUBJECT`: what to depict (required).
-- `AXIS`: the fuzzy dimension (required).
-- `REF`: reference image path (optional; use when style or identity should match a reference).
-- `STEPS`: number of grades (default **5**).
-- `ASPECT`: `1:1` | `4:3` | `3:4` | `16:9` | `9:16` (default `1:1`).
-- `LOW_LABEL` / `HIGH_LABEL`: optional endpoint names for step 1 and step N.
+- `SUBJECT` (required), `AXIS` (required).
+- `REF` (optional), `ASPECT` (default `1:1`), `LOW_LABEL` / `HIGH_LABEL` (optional; for Grades 1 and 5 in chat).
 
-## Workflow (placeholder checklist)
+## Naming (do not confuse)
+
+| Meaning | Names |
+|---------|--------|
+| User picks | **Grade 1** (lowest) … **Grade 5** (highest) |
+| Files / `filename` | `low`, `mid-low`, `mid`, `mid-high`, `high` |
+| Internal gen order | **image 1** … **image 5** (see DESIGN map) |
+
+## Workflow checklist
 
 ```
-- [ ] Confirm axis, endpoints (step 1 = low, step N = high), and constants across steps
-- [ ] (TBD) Init run folder — depends on future CLI decision
-- [ ] For each step 1..N: GenerateImage → save as step-NN
-- [ ] Present all steps in chat with labels
-- [ ] Record user's chosen step in chat (on-disk JSON deferred until CLI decision)
-- [ ] (Optional suggestion) Offer art-director with refined DESC
+- [ ] Clarify SUBJECT, AXIS, REF?, ASPECT; elaborate brief (what is fixed vs what moves on AXIS)
+- [ ] Phase 1: GenerateImage → image 1, slot mid (Grade 3); save path
+- [ ] Phase 2 (parallel if possible): image 2 → high (Grade 5) ref [mid]; image 4 → low (Grade 1) ref [mid]
+- [ ] Phase 3 (parallel if possible): image 3 → mid-high (Grade 4) refs [mid, high]; image 5 → mid-low (Grade 2) refs [mid, low]
+- [ ] Present Grades 1–5 low→high (not generation order)
+- [ ] User picks a Grade; confirm in chat (on-disk JSON only if CLI exists later)
+- [ ] (Optional suggestion) Offer art-director with refined DESC — only if user wants
 ```
 
-### 1. Define the ladder
+### Phase 1 — middle anchor
 
-State `AXIS`, step count (default 5), endpoint labels, and what must stay fixed before the first generation.
+Elaborate the user’s words into a concrete brief. `GenerateImage` with optional `reference_image_paths: [REF]`, `filename` like `<run>-mid.jpg`. This is **generation image 1**.
 
-### 2. Generate the series (separate images)
+### Phase 2 — higher and lower than mid
 
-For each step `i` from 1 to `STEPS`:
+From **mid** path:
 
-- Compose a prompt that moves monotonically along `AXIS` from low to high.
-- Call `GenerateImage` with `description`, optional `reference_image_paths`, `aspect_ratio`, and `filename` such as `<runId>-step-0i.jpg`.
-- Use the path the tool returns (extension may differ from requested).
+- **high** (image 2): prompt pushes **up** on `AXIS`; refs `[mid]`.
+- **low** (image 4): prompt pushes **down** on `AXIS`; refs `[mid]`.
 
-*Retry / failure policy TBD.*
+Run both when parallel execution is available.
 
-### 3. Present and select
+### Phase 3 — between mid↔high and mid↔low
 
-Show every step with its index and axis position. Ask which step matches their intent.
+- **mid-high** (image 3): **between** mid and high on `AXIS`; refs `[mid, high]`.
+- **mid-low** (image 5): **between** mid and low on `AXIS`; refs `[mid, low]`.
 
-### 4. Optional follow-on
+### Present and select
 
-If the user wants critique loops, **suggest** [art-director](https://github.com/yaakovb/AI-Art-Director) with refined `DESC` and the same `REF` if any. Do not start without explicit request.
+Show all five in **Grade 1 → 5** order with slot names. Ask which **Grade** fits.
+
+### Optional follow-on
+
+If the user wants critique loops, **suggest** [art-director](https://github.com/yaakovb/AI-Art-Director) using the chosen level in `DESC`. Do not start without explicit request.
 
 ## Reporting
 
-Summarize inputs, show all step images in chat (artifacts paths on Cloud Agent when needed), and state the chosen step.
+Summarize inputs, show five images in Grade order, state the chosen Grade. On Cloud Agent, use artifact paths when helpful.
 
 ---
 
-See [docs/DESIGN.md](../../../docs/DESIGN.md) for the full specification.
+See [docs/DESIGN.md](../../../docs/DESIGN.md) including [CLI: skill-only vs npm](../../../docs/DESIGN.md#cli-skill-only-vs-npm-open).

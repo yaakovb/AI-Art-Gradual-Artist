@@ -1,8 +1,8 @@
 # Gradual building — design specification
 
-**Version:** docs draft (2026-12-25)  
+**Version:** docs draft (2026-12-27)  
 **Repo:** [yaakovb/AI-Art-Gradual-Artist](https://github.com/yaakovb/AI-Art-Gradual-Artist)  
-**Implementation:** blocked until [open questions still open](#open-questions-still-open) are answered. Product fork decisions below are **locked**.
+**Implementation:** blocked until [open questions still open](#open-questions-still-open) are answered. Product decisions in **Confirmed decisions** are **locked** (includes chat with Yaakov, 2026-12-25–27).
 
 ---
 
@@ -12,13 +12,13 @@ You often know *roughly* what you want (“scary,” “more cartoonish,” “l
 
 ## Goal
 
-When a descriptor is fuzzy, the skill produces a **graded series** along one explicit dimension. The user picks the step that matches their intent. That choice may optionally inform a later art-director run; gradual building can also end after selection.
+When a descriptor is fuzzy, the skill produces a **graded set of five images** along one explicit dimension using a **fixed multi-phase recipe** (elaboration, reference chaining, parallel branches)—not five independent copies of the same prompt. The user **picks a Grade (1–5)** that matches their intent. That choice may optionally inform a later art-director run; gradual building can also end after selection.
 
 ## Scope
 
 - **Any adjective or style axis** (scary ↔ mild, cute ↔ serious, cartoonish ↔ crayon-like, ornate ↔ minimal, etc.).
-- The skill states the **axis** and **endpoints** in the brief before generating.
-- **Series length:** default **5** steps (user may override `STEPS` when product allows).
+- The skill states the **axis** before generating.
+- **Series length:** **5** images (fixed for v1).
 - **Chaining:** optional. Mentions of [AI Art Director](https://github.com/yaakovb/AI-Art-Director) are **suggestions only**, not a fixed pipeline.
 
 ## Non-goals (this skill)
@@ -26,42 +26,115 @@ When a descriptor is fuzzy, the skill produces a **graded series** along one exp
 - Multi-axis grids in one run (e.g. scary × cute) unless explicitly scoped later.
 - Automatic critique / approval loops (art-director owns that).
 - Replacing “extra prompt thinking” (explore ~10 approaches before any image).
-- **Single composite grid/sheet** delivery (decision: separate images only).
+- **Single composite grid/sheet** delivery (separate images only).
+- **Five independent prompts** along the axis without reference chaining (see [Generation recipe](#generation-recipe-locked)).
 
 ---
 
-## Confirmed decisions (Yaakov, 2026-12-24)
+## Confirmed decisions
 
-| # | Topic | Decision |
-|---|--------|----------|
-| 1 | **Delivery format** | **Five separate** `GenerateImage` calls → five files (e.g. `step-01.jpg` … `step-05.jpg`). Not one composite grid. |
-| 2 | **Default series length** | **5** |
-| 3 | **GitHub repo** | **yaakovb/AI-Art-Gradual-Artist** |
-| 4 | **`npm` CLI** | **Decide later** — implementation may start skill-only; CLI for `runs/` bookkeeping is optional follow-up. |
-| 5 | **`REF`** | **Optional** — use when style-locked ladders need a reference; skill works without `reference_image_paths`. |
-| 7 | **After user picks a step** | **Defer with CLI** — persist selection JSON on disk only if/when a CLI is added; until then, chat acknowledgment. |
+### Product (2026-12-24)
+
+| Topic | Decision |
+|-------|----------|
+| Delivery | **Five separate** `GenerateImage` calls |
+| Default series length | **5** |
+| GitHub repo | **yaakovb/AI-Art-Gradual-Artist** |
+| **`npm` CLI** | **Decide later** — see [CLI: skill-only vs npm](#cli-skill-only-vs-npm-open) |
+| **`REF`** | **Optional** — style/identity lock when needed |
+| After user picks | **Chat for now** — on-disk JSON only if CLI is added |
+
+### Workflow, labels, and files (chat, 2026-12-25–27)
+
+| Topic | Decision |
+|-------|----------|
+| **Workflow** | **3-phase recipe** with **reference chaining** and **parallel** gens in phases 2 and 3 (see below). **Not** “run the same idea five times” or five unrelated prompts. |
+| **Elaboration** | Agent **elaborates** the user’s `SUBJECT` / `AXIS` into a real brief before the first generation (not a single verbatim sentence). |
+| **Middle anchor** | **Generation image 1** lands on the **middle** of the final axis (`mid`). |
+| **User-facing labels** | **Grade 1–5** where **Grade 1 = lowest** on the axis and **Grade 5 = highest**. Do **not** use `step-01` … `step-05`. |
+| **Filenames / axis slots** | `low`, `mid-low`, `mid`, `mid-high`, `high` (see [Grade ↔ slot ↔ generation map](#grade--axis-slot--generation-map)). |
+| **Parallelism** | Phase 2: **image 2** and **image 4** together after image 1. Phase 3: **image 3** and **image 5** together after phase 2. Agent may run parallel when the environment allows; sequential is OK if parallel is unavailable. |
+| **src / handoff** | **Not required** for v1 — paths and brief pass through the agent + SKILL; optional thin CLI later for `runs/` manifest (see [CLI](#cli-skill-only-vs-npm-open)). |
 
 ---
 
-## Agent workflow (high level)
+## Grade ↔ axis slot ↔ generation map
 
-1. **Clarify inputs** — subject, axis, optional reference, aspect ratio, step count (default 5).
-2. **Define the ladder** — axis endpoints, step 1 = low pole → step N = high pole, and what stays constant.
-3. **Generate the series** — **N separate** `GenerateImage` calls with monotonic axis progression.
-4. **Present results** — show all steps in chat with labels (step index + axis position).
-5. **User selection** — user picks step *k*; confirm in chat; on-disk JSON **deferred** until `npm` CLI decision.
-6. **Optional follow-on** — *suggested:* art-director with refined `DESC`; user may decline.
+**Generation order** (internal IDs **image 1 … image 5**) differs from **Grade** order on the axis.
+
+| Grade (present low → high) | Axis slot (filename stem) | Generation image | How it is produced |
+|---------------------------|----------------------------|------------------|---------------------|
+| **1** | `low` | **4** | Phase 2: lower on axis than image 1; ref **image 1** (`mid`) |
+| **2** | `mid-low` | **5** | Phase 3: between images **1** and **4** on axis; refs **1 + 4** |
+| **3** | `mid` | **1** | Phase 1: middle anchor; elaborated brief (+ optional user `REF`) |
+| **4** | `mid-high` | **3** | Phase 3: between images **1** and **2** on axis; refs **1 + 2** |
+| **5** | `high` | **2** | Phase 2: higher on axis than image 1; ref **image 1** (`mid`) |
+
+```
+axis:  low ─────────────────────────────────────────── high
+       Grade:  1      2       3        4         5
+       slot:  low  mid-low  mid  mid-high    high
+       gen:    4      5       1        3         2
+```
+
+When presenting results, always show **Grades 1–5** with images sorted on the axis (not in generation order).
+
+---
+
+## Generation recipe (locked)
 
 ```mermaid
-flowchart LR
-  inputs[Inputs: subject, axis, REF?]
-  ladder[Define 1..N ladder]
-  gen[N x GenerateImage]
-  pick[User picks step]
-  optional[Optional: art-director]
-  inputs --> ladder --> gen --> pick
-  pick -.-> optional
+flowchart TD
+  P0[Elaborate SUBJECT + AXIS]
+  P1[Phase 1: GenerateImage → image 1 / mid / Grade 3]
+  P2a[Phase 2a: image 2 / high / Grade 5]
+  P2b[Phase 2b: image 4 / low / Grade 1]
+  P3a[Phase 3a: image 3 / mid-high / Grade 4]
+  P3b[Phase 3b: image 5 / mid-low / Grade 2]
+  P0 --> P1
+  P1 --> P2a
+  P1 --> P2b
+  P2a --> P3a
+  P2b --> P3b
 ```
+
+### Phase 1 — middle anchor
+
+1. Clarify missing inputs (`SUBJECT`, `AXIS`, optional `REF`, `ASPECT`, optional `LOW_LABEL` / `HIGH_LABEL`).
+2. **Elaborate** a brief: what stays constant, what moves on `AXIS`, and what “middle” means for this run.
+3. `GenerateImage` → save as **`<run>-mid`** (generation **image 1**). Record absolute path for later refs.
+
+### Phase 2 — branch up and down (parallel)
+
+| Gen | Axis intent | `reference_image_paths` | Filename slot |
+|-----|-------------|-------------------------|---------------|
+| **2** | **Higher** than image 1 | `[path to image 1]` (+ user `REF` only if still needed) | `high` |
+| **4** | **Lower** than image 1 | `[path to image 1]` | `low` |
+
+### Phase 3 — interpolate (parallel)
+
+| Gen | Axis intent | `reference_image_paths` | Filename slot |
+|-----|-------------|-------------------------|---------------|
+| **3** | **Between** images 1 and 2 | `[path to 1, path to 2]` | `mid-high` |
+| **5** | **Between** images 1 and 4 | `[path to 1, path to 4]` | `mid-low` |
+
+### After all five
+
+1. Present **Grades 1–5** with thumbnails/paths.
+2. User picks a **Grade**; confirm in **chat**.
+3. Optionally **suggest** art-director with refined `DESC` / chosen level — user must opt in.
+
+---
+
+## Agent workflow (summary)
+
+1. Clarify inputs → elaborate brief.  
+2. Run [generation recipe](#generation-recipe-locked).  
+3. Present **Grades 1–5**.  
+4. Record pick in chat (CLI persistence TBD).  
+5. Optional art-director suggestion.
+
+---
 
 ## Inputs
 
@@ -69,50 +142,91 @@ flowchart LR
 |-------|----------|--------|
 | `SUBJECT` | yes | What to depict (e.g. “a sword icon”, “the knight from REF”). |
 | `AXIS` | yes | The fuzzy dimension (e.g. “scary”, “cartoonish vs crayon”). |
-| `REF` | optional | When set, pass to `GenerateImage` as `reference_image_paths` to lock style/identity. |
+| `REF` | optional | Pass to `GenerateImage` when style/identity should match a reference (often phase 1). |
 | `ASPECT` | default `1:1` | `1:1`, `4:3`, `3:4`, `16:9`, `9:16` (align with art-director). |
-| `STEPS` | default `5` | Confirmed default; override behavior TBD in SKILL. |
-| `LOW_LABEL` / `HIGH_LABEL` | optional | Endpoint names (e.g. “gentle” / “terrifying”). Agent may infer. |
+| `LOW_LABEL` / `HIGH_LABEL` | optional | Endpoint words for Grades 1 and 5 in chat (filenames stay `low` / `high`). |
+
+`STEPS` override is **out of scope** for v1 (fixed five-image recipe).
 
 ## Generation constraints
 
 - Images **only** via Cursor native `GenerateImage`.
-- **One call per step**; filenames under a run folder e.g. `step-01` … `step-N` (extension per tool output, often `.jpg`).
-- Each prompt varies **primarily on `AXIS`**; hold pose, framing, subject identity, and background as constant as the model allows (how strict — see open questions).
-- Failed generation: retry policy TBD (single step vs whole series).
+- **One call per image**; filename stems use **axis slots** (`low` … `high`), not `step-NN`.
+- Hold subject identity, pose, and framing as stable as the brief requires (strictness: open question #8).
+- Failed generation: retry policy TBD (open question #9).
 
-## Artifacts (future)
+## Artifacts
 
-- **Skill-only path:** images + selection noted in chat; copy display paths to `/opt/cursor/artifacts/` on Cloud Agent as needed.
-- **If CLI is added later:** consider `runs/<runId>/`, `history.json`, `summary.md` mirroring art-director conventions.
+- **Skill-only (default):** five image paths + chosen Grade in chat; on Cloud Agent, copy display paths to `/opt/cursor/artifacts/` when needed.
+- **With CLI (optional):** `runs/<runId>/manifest.json` with slot → path, chosen Grade, inputs — see [CLI](#cli-skill-only-vs-npm-open).
 
 ## Marketplace
 
-Separate Agensi listing with this repo URL. Packaging rules at publish time TBD.
+Separate listing with this repo URL. Packaging rules at publish time TBD (open question #10).
 
 ## Skill document
 
-[.cursor/skills/gradual-building/SKILL.md](../.cursor/skills/gradual-building/SKILL.md) — outline until implementation.
+[.cursor/skills/gradual-building/SKILL.md](../.cursor/skills/gradual-building/SKILL.md) — workflow checklist aligned with this spec.
+
+---
+
+## CLI: skill-only vs npm (open)
+
+**Open question #4b:** Should the first marketplace drop be **SKILL-only**, or should we ship a small **`npm run …` CLI** first (like art-director, but thinner)?
+
+The CLI is **not** required to pass image paths from phase to phase—the agent can read each `GenerateImage` result and call the next step. The CLI question is about **persistence, validation, and ergonomics**, not about whether the recipe is possible.
+
+### Skill-only (SKILL.md + `GenerateImage`)
+
+| Pros | Cons |
+|------|------|
+| No `package.json`, `npm install`, or TypeScript surface | Agent may confuse gen IDs (1–5) vs Grades vs filenames |
+| Faster to ship and iterate on the recipe in one file | No standard on-disk record of which Grade was picked |
+| Same pattern as many marketplace skills | Harder to test “manifest complete” automatically |
+| Fits “pick in chat” until you want `runs/` | Re-running or handoff to art-director relies on chat context |
+
+**How it works:** SKILL gives the phase checklist, mapping table, and ref rules. The agent stores paths in the turn, presents Grades 1–5, writes the user’s choice in chat.
+
+### With npm CLI (thin recorder, not a full art-director loop)
+
+Example commands (illustrative, not implemented):
+
+- `init --subject … --axis …` → `runId`, `runs/<id>/`
+- `record --run … --slot mid --image <path>` after each generation
+- `refs --run … --for mid-high` → prints paths for phase 3a
+- `finalize --run … --grade 4` → `summary.md` + `selection.json`
+
+| Pros | Cons |
+|------|------|
+| Single manifest: slot → path, inputs, chosen Grade | Users need Node ≥20 and `npm install` |
+| Fewer ref mix-ups; phase 3 refs come from files | Another repo to maintain (schemas, tests) |
+| Easier art-director handoff (“use `runs/foo/selection.json`”) | Overkill if the skill stays chat-first forever |
+| Can add `npm run check` for manifest rules | Not the same *need* as art-director’s critic/`NEXT:` enforcement |
+
+**How it works:** Agent still calls `GenerateImage`; after each call it runs `record` so the CLI owns paths. Optional `finalize` when the user picks a Grade.
+
+### Recommendation (for discussion)
+
+Ship **skill-only first** with the locked recipe and mapping table in SKILL. Add a **thin CLI** only if real runs show path/grade mistakes or you want durable `runs/` for marketplace / art-director chaining.
 
 ---
 
 ## Open questions still open
 
-**Do not implement behavior beyond docs until these are answered in the Coding agent chat** (unless Yaakov says to proceed with stated defaults).
-
 | # | Question |
 |---|----------|
-| 6 | **Ladder direction:** always low→high in step order, or user chooses polarity per run? |
-| 8 | **Constant locks:** mandatory checklist in SKILL (pose, camera, plain background) vs minimal guidance? |
-| 9 | **Failed / uneven steps:** retry one step, regenerate all, or best-effort? |
-| 10 | **Agensi:** required repo layout beyond `.cursor/skills/` + README? |
-| 4b | **`npm` CLI:** skill-only first vs CLI before first marketplace drop; if CLI, schema for persisting picked step. |
+| **4b** | **CLI timing:** skill-only first marketplace drop vs CLI before publish; if CLI, exact commands and `selection.json` schema. |
+| **8** | **Constant locks:** mandatory checklist in SKILL (pose, camera, plain background) vs minimal guidance? |
+| **9** | **Failed / uneven steps:** retry one image, redo phase, or best-effort? |
+| **10** | **Agensi:** required repo layout beyond `.cursor/skills/` + README? |
+| **12** | **Elaboration depth:** once before phase 1 only, or a short brief update before each of the five gens? |
 
-### Engineering (resolved)
+**Resolved (were open):**
 
-| # | Issue | Status |
-|---|--------|--------|
-| 11 | **Cloud push access** | **Resolved (2026-12-25):** `github.com/yaakovb/AI-Art-Gradual-Artist` is on the Project Cloud environment; agent can push. |
+| # | Resolution |
+|---|------------|
+| **6** | Ladder UX: **Grades 1–5** low→high; fixed recipe above (not user-chosen gen order). |
+| **11** | Cloud push access — granted 2026-12-25. |
 
 ---
 
