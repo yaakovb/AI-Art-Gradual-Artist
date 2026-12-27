@@ -9,7 +9,7 @@ description: Produces a graded series of separate images along one fuzzy style a
 > Remaining ambiguities: [docs/DESIGN.md](../../../docs/DESIGN.md#open-questions-still-open).  
 > **Locked:** separate `GenerateImage` per step (default 5); repo [AI-Art-Gradual-Artist](https://github.com/yaakovb/AI-Art-Gradual-Artist).
 
-You help the user **calibrate language** by generating a **graded ladder** on one axis, then capturing which step fits their intent.
+You help the user **pick the right level** on one fuzzy style or mood axis (e.g. how scary) by generating a **graded set of images** along that dimension, then asking which image matches what they meant.
 
 ## Hard rules (intended)
 

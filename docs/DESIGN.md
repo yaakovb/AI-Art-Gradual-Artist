@@ -108,11 +108,11 @@ Separate Agensi listing with this repo URL. Packaging rules at publish time TBD.
 | 10 | **Agensi:** required repo layout beyond `.cursor/skills/` + README? |
 | 4b | **`npm` CLI:** skill-only first vs CLI before first marketplace drop; if CLI, schema for persisting picked step. |
 
-### Engineering
+### Engineering (resolved)
 
-| # | Issue |
-|---|--------|
-| 11 | **Cloud push access:** Repo exists; grant `github.com/yaakovb/AI-Art-Gradual-Artist` on the Project Cloud environment (alongside `ai-art-director`) so the agent token can push. |
+| # | Issue | Status |
+|---|--------|--------|
+| 11 | **Cloud push access** | **Resolved (2026-12-25):** `github.com/yaakovb/AI-Art-Gradual-Artist` is on the Project Cloud environment; agent can push. |
 
 ---
 
