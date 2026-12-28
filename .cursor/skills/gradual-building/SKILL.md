@@ -35,10 +35,23 @@ Ask only for what is missing:
 | Files / `filename` | `low`, `mid-low`, `mid`, `mid-high`, `high` |
 | Internal gen order | **image 1** … **image 5** (see DESIGN map) |
 
+## Constants (before phase 1)
+
+State **`CONSTANTS`** in chat, then use them in every `GenerateImage` description.
+
+**Default (asset-like subject):** same subject identity and framing; plain light-gray background; full asset in frame with padding; no text. Only **`AXIS`** intensity changes.
+
+If the user wants **only one facet** to move (e.g. expression only), ask what must not change and write that into `CONSTANTS`.
+
+## Elaboration (hybrid)
+
+1. **Master brief** — Post once in chat before phase 1: `SUBJECT`, `AXIS`, `CONSTANTS`, and what mid / high / low / between mean for this run.
+2. **Slot intent** — In each `GenerateImage` `description`, include a short opening (2–4 sentences): slot name, axis intent for this image, constants, refs.
+
 ## Workflow checklist
 
 ```
-- [ ] Clarify SUBJECT, AXIS, REF?, ASPECT; elaborate brief (what is fixed vs what moves on AXIS)
+- [ ] Clarify SUBJECT, AXIS, REF?, ASPECT; state CONSTANTS; elaborate brief (what moves on AXIS)
 - [ ] Phase 1: GenerateImage → image 1, slot mid (Grade 3); save path
 - [ ] Phase 2 (parallel if possible): image 2 → high (Grade 5) ref [mid]; image 4 → low (Grade 1) ref [mid]
 - [ ] Phase 3 (parallel if possible): image 3 → mid-high (Grade 4) refs [mid, high]; image 5 → mid-low (Grade 2) refs [mid, low]
@@ -73,9 +86,21 @@ Show all five in **Grade 1 → 5** order with slot names. Ask which **Grade** fi
 
 If the user wants critique loops, **suggest** [art-director](https://github.com/yaakovb/AI-Art-Director) using the chosen level in `DESC`. Do not start without explicit request.
 
+## On failure (stop)
+
+Do **not** auto-retry or finish later phases without required refs.
+
+Tell the user in **one short block**:
+
+- **What:** tool error, missing path, or aborted slot (name the **slot**, **phase**, gen image if useful).
+- **When:** which step you were on (e.g. “Phase 3, `mid-high`”).
+- **Partial:** whether any images exist; if yes, show them with slot / Grade labels.
+
+Wait for user direction before retrying or continuing.
+
 ## Reporting
 
-Summarize inputs, show five images in Grade order, state the chosen Grade. On Cloud Agent, use artifact paths when helpful.
+On success: summarize inputs, show five images in Grade order, state the chosen Grade. On Cloud Agent, use artifact paths when helpful.
 
 ---
 

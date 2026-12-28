@@ -1,7 +1,7 @@
 # AI Art Gradual Artist
 
 **Repository:** [yaakovb/AI-Art-Gradual-Artist](https://github.com/yaakovb/AI-Art-Gradual-Artist)  
-**Status:** Documentation phase — see [open questions](docs/DESIGN.md#open-questions-still-open). **v1: no CLI.**
+**Status:** v1 spec locked in DESIGN — ready for SKILL implementation after merge. **No CLI.** Agensi layout deferred until all three skills ship.
 
 When a style or mood word is fuzzy (“scary,” “more cartoonish,” “less crayon-like”), this Cursor skill produces **five linked images** on one axis so you can **pick a Grade (1–5)** that matches what you meant—not five copies of the same prompt.
 

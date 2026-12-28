@@ -2,7 +2,7 @@
 
 **Version:** docs draft (2026-12-27)  
 **Repo:** [yaakovb/AI-Art-Gradual-Artist](https://github.com/yaakovb/AI-Art-Gradual-Artist)  
-**Implementation:** blocked until [open questions still open](#open-questions-still-open) are answered. Product decisions in **Confirmed decisions** are **locked** (includes chat with Yaakov, 2026-12-25–27).
+**Implementation:** v1 spec locked in **Confirmed decisions** (chat through 2026-12-28). Agensi layout waits until all three skills ship ([#10](#open-questions-still-open)).
 
 ---
 
@@ -49,7 +49,7 @@ When a descriptor is fuzzy, the skill produces a **graded set of five images** a
 | Topic | Decision |
 |-------|----------|
 | **Workflow** | **3-phase recipe** with **reference chaining** and **parallel** gens in phases 2 and 3 (see below). **Not** “run the same idea five times” or five unrelated prompts. |
-| **Elaboration** | Agent **elaborates** the user’s `SUBJECT` / `AXIS` into a real brief before the first generation (not a single verbatim sentence). |
+| **Elaboration (#12)** | **Hybrid** — one **master brief** in chat before phase 1, plus a **short slot intent** in each of the five `GenerateImage` descriptions ([locked](#12--elaboration-locked)). |
 | **Middle anchor** | **Generation image 1** lands on the **middle** of the final axis (`mid`). |
 | **User-facing labels** | **Grade 1–5** where **Grade 1 = lowest** on the axis and **Grade 5 = highest**. Do **not** use `step-01` … `step-05`. |
 | **Filenames / axis slots** | `low`, `mid-low`, `mid`, `mid-high`, `high` (see [Grade ↔ slot ↔ generation map](#grade--axis-slot--generation-map)). |
@@ -154,8 +154,8 @@ flowchart TD
 
 - Images **only** via Cursor native `GenerateImage`.
 - **One call per image**; filename stems use **axis slots** (`low` … `high`), not `step-NN`.
-- Hold subject identity, pose, and framing as stable as the brief requires (strictness: open question #8).
-- Failed generation: retry policy TBD (open question #9).
+- Constants: [locked #8](#8--constant-locks-locked).
+- Failures: [locked #9](#9--failures-locked).
 
 ## Artifacts
 
@@ -234,7 +234,23 @@ Short write-up: **recommend CLI / keep skill-only / hybrid** (e.g. optional CLI)
 
 Answer in the Coding chat before fleshing out production `SKILL.md` behavior beyond the locked recipe.
 
-### #8 — Constant locks (what must stay the same across all five images?)
+### #8 — Constant locks (locked)
+
+**Yaakov (2026-12-27):** Use the **standard default** below for asset-like `SUBJECT`s. If the user clearly wants **only one facet** to move on the axis, ask what must not change and record **`CONSTANTS`** in chat before phase 1.
+
+**Standard default (asset-like icons, characters, props):**
+
+- Same **subject identity** and **framing** across all five images.
+- **Plain light-gray background**, full asset in frame with some padding, **no text** in the image.
+- Only **`AXIS`** (and its intensity) changes between slots unless the user opted into narrower constants.
+
+**User-declared:** When the user says e.g. “only scarier **expression**” or “same sword silhouette”, confirm `CONSTANTS` explicitly (pose, camera, background, etc.) and hold them in every `GenerateImage` description.
+
+State the chosen constants in chat **before** phase 1 so the user can correct them.
+
+---
+
+### #8 — Constant locks (reference — options considered)
 
 **Why it matters:** The ladder is one **axis** (e.g. scarier). If pose, camera, or background drift, you are comparing apples to oranges and Grades become meaningless.
 
@@ -249,11 +265,20 @@ Answer in the Coding chat before fleshing out production `SKILL.md` behavior bey
 
 **Typical failures without locks:** step `high` zooms in; `low` changes outfit; background swaps from gray to black — user picks a Grade for the wrong reason.
 
-**Recommendation (for discussion):** Default **B** for asset-like `SUBJECT`s (icon, character, prop); allow **D** when the user’s words imply only one facet moves (“only scariness of the **face**”, “same sword, scarier mood”). Encode in SKILL: state `CONSTANTS` in chat before phase 1.
+---
+
+### #9 — Failures (locked)
+
+**Yaakov (2026-12-27):** If something goes wrong, **stop** the workflow (no automatic retry loops, no silent best-effort completion of phase 3).
+
+1. Give a **clear, short** notice: **what** failed and **when** (phase + axis slot + generation image if helpful).
+2. Say whether a **partial result** exists.
+3. If any images were produced, **present** them (paths/thumbnails), labeled by slot and Grade where known.
+4. Do **not** continue to later phases that depend on the missing/failed step unless the user explicitly asks to retry or continue.
 
 ---
 
-### #9 — Failed or uneven steps (retries)
+### #9 — Failed or uneven steps (reference — options considered)
 
 **Why it matters:** One bad `GenerateImage` breaks interpolation (phase 3 needs both endpoints). Uneven quality still lets the user pick, but misleads calibration.
 
@@ -275,49 +300,36 @@ Answer in the Coding chat before fleshing out production `SKILL.md` behavior bey
 
 **Dependencies:** Phase 3 **cannot** run until phase 2 paths exist for both branches. SKILL should say: **block phase 3** until `low`, `mid`, and `high` paths are valid.
 
-**Recommendation (for discussion):** **Retry one slot** up to 2 times on tool failure; on **constant violation** or obviously wrong axis, retry that slot once with a corrected prompt. If still bad, **user gate** (show five, mark suspect Grades, offer regen of one slot). Avoid full “redo from mid” unless user asks.
-
 ---
 
-### #12 — Elaboration depth (how much thinking before each gen?)
+### #12 — Elaboration (locked)
 
-**Why it matters:** Your recipe relies on **reference chaining**, not five standalone prompts. The model still needs clear **axis language** in each `description`.
+**Yaakov (2026-12-28): Hybrid**
 
-**Options:**
+1. **Master brief (once, in chat before phase 1):** subject, `AXIS`, `CONSTANTS`, and what **mid / high / low / between** mean for this run. User can correct it before any image generates.
+2. **Slot intent (each of five `GenerateImage` calls):** prepend 2–4 sentences to the `description` — axis slot name, how this slot relates on the axis (e.g. “between mid and high on scary”), same constants, which refs.
 
-| Mode | When | Pros | Cons |
-|------|------|------|------|
-| **Once (master brief)** | Before phase 1 only: subject, axis, constants, what “mid/low/high/between” mean | Consistent story; less chatter | Later steps may under-specify “between 1 and 2” |
-| **Per slot addendum** | Keep master brief; before each `GenerateImage` add 2–4 sentences: slot, refs, axis intent for **this** image | Sharp phase 3 “between” instructions | Longer SKILL; more tokens |
-| **Hybrid (recommended candidate)** | Master brief once; **short slot line** before each of the five calls | Balance | Slightly more complex SKILL |
+**Example slot line:** “Slot `mid-high`: between mid and high on scary; keep all CONSTANTS; match refs mid + high.”
 
-**Example hybrid:**
-
-- **Master (phase 1):** “Cartoon sword icon, same silhouette. Axis: scary. Constants: side view, plain gray bg, no text. Mid = moderately ominous…”
-- **Per slot:** “Slot `high`: scarier than ref mid, same constants.” / “Slot `mid-high`: between mid and high on scary, same constants.”
-
-**Relation to “extra prompt thinking”:** Elaboration here is **ladder-specific**, not ~10 global style approaches. Do not duplicate that skill unless the user asks.
-
-**Recommendation (for discussion):** **Hybrid** — one master brief in chat (user can see it), plus a mandatory one-line **slot intent** in each `GenerateImage` `description` (or prefixed paragraph).
+Not the same as **extra prompt thinking** (~10 global approaches); ladder-only unless the user asks for that skill.
 
 ---
 
 ## Open questions still open
 
-| # | Question | Guide |
-|---|----------|--------|
-| **8** | **Constant locks** | [#8 — Constant locks](#8--constant-locks-what-must-stay-the-same-across-all-five-images) |
-| **9** | **Failed / uneven steps** | [#9 — Failed or uneven steps](#9--failed-or-uneven-steps-retries) |
-| **12** | **Elaboration depth** | [#12 — Elaboration depth](#12--elaboration-depth-how-much-thinking-before-each-gen) |
+_None blocking gradual-building v1 implementation._
 
-**Resolved (were open):**
+**Deferred / resolved:**
 
 | # | Resolution |
 |---|------------|
 | **6** | Ladder UX: **Grades 1–5** low→high; fixed recipe above (not user-chosen gen order). |
 | **4b** | **No CLI for v1** (2026-12-27); [post-ship devil’s advocate review](#post-ship-cli-devils-advocate-review) before any CLI work. |
-| **10** | **Agensi / marketplace layout** — decide when **all three** skills (art-director, gradual-building, extra-prompt-thinking) are finished; no blocker for gradual-building v1 docs/impl. |
+| **8** | **Constants** — standard asset defaults + user-declared when one facet moves; state in chat before phase 1 (2026-12-27). |
+| **9** | **Failures** — stop; short what/when notice; present partial results if any (2026-12-27). |
+| **10** | **Agensi / marketplace layout** — decide when **all three** skills are finished (deferred, not blocking v1). |
 | **11** | Cloud push access — granted 2026-12-25. |
+| **12** | **Elaboration** — **hybrid** master brief + per-slot intent (2026-12-28). |
 
 ---
 
