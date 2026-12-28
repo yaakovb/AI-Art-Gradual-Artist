@@ -11,7 +11,7 @@ Use with the gradual-building skill (no `REF` required):
 | `ASPECT` | `1:1` |
 | `runId` | `smoke-sword-scary` |
 
-Expected outcome: five images, Grades 1–5 on the scary axis, filenames `smoke-sword-scary-low.jpg` … `smoke-sword-scary-high.jpg` (plus `mid-low`, `mid`, `mid-high`).
+Expected outcome: five images, Grades 1–5, slots `lowest`, `low`, `mid`, `high`, `highest` (recipe v4: phase 1 anchors `low`+`high`, phase 2 `lowest`+`mid`+`highest`). Example folder: `smoke-sword-scary-v4/`.
 
 See [smoke-test.md](smoke-test.md) for the last recorded agent run (paths and notes).
 

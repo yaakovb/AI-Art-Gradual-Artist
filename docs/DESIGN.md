@@ -1,6 +1,6 @@
 # Gradual building — design specification
 
-**Version:** docs draft (2026-12-27)  
+**Version:** docs draft (2026-12-29)  
 **Repo:** [yaakovb/AI-Art-Gradual-Artist](https://github.com/yaakovb/AI-Art-Gradual-Artist)  
 **Implementation:** v1 spec locked in **Confirmed decisions** (chat through 2026-12-28). Agensi layout waits until all three skills ship ([#10](#open-questions-still-open)).
 
@@ -12,7 +12,7 @@ You often know *roughly* what you want (“scary,” “more cartoonish,” “l
 
 ## Goal
 
-When a descriptor is fuzzy, the skill produces a **graded set of five images** along one explicit dimension using a **fixed multi-phase recipe** (elaboration, reference chaining, parallel branches)—not five independent copies of the same prompt. The user **picks a Grade (1–5)** that matches their intent. That choice may optionally inform a later art-director run; gradual building can also end after selection.
+When a descriptor is fuzzy, the skill produces a **graded set of five images** along one explicit dimension using a **fixed two-phase recipe** (**two anchors** + **one interpolation** + **two extrapolations**), with reference chaining—not five independent copies of the same prompt. The user **picks a Grade (1–5)** that matches their intent. That choice may optionally inform a later art-director run; gradual building can also end after selection.
 
 ## Scope
 
@@ -48,79 +48,89 @@ When a descriptor is fuzzy, the skill produces a **graded set of five images** a
 
 | Topic | Decision |
 |-------|----------|
-| **Workflow** | **3-phase recipe** with **reference chaining** and **parallel** gens in phases 2 and 3 (see below). **Not** “run the same idea five times” or five unrelated prompts. |
-| **Elaboration (#12)** | **Hybrid** — one **master brief** in chat before phase 1, plus a **short slot intent** in each of the five `GenerateImage` descriptions ([locked](#12--elaboration-locked)). |
-| **Middle anchor** | **Generation image 1** lands on the **middle** of the final axis (`mid`). |
-| **User-facing labels** | **Grade 1–5** where **Grade 1 = lowest** on the axis and **Grade 5 = highest**. Do **not** use `step-01` … `step-05`. |
-| **Filenames / axis slots** | `low`, `mid-low`, `mid`, `mid-high`, `high` (see [Grade ↔ slot ↔ generation map](#grade--axis-slot--generation-map)). |
-| **Parallelism** | Phase 2: **image 2** and **image 4** together after image 1. Phase 3: **image 3** and **image 5** together after phase 2. Agent may run parallel when the environment allows; sequential is OK if parallel is unavailable. |
+| **Workflow** | **2-phase recipe:** phase 1 → **two anchors** (`low`, `high`); phase 2 → **`lowest`**, **`mid`**, **`highest`** (see [Generation recipe](#generation-recipe-locked)). |
+| **Elaboration (#12)** | **Hybrid** — master brief before phase 1; **slot intent** on each `GenerateImage` ([locked](#12--elaboration-locked)). |
+| **Anchors** | **Two** on-axis anchors at grades **2** and **4** (`low`, `high`); **one** interpolation (`mid`); extrapolate **lowest** / **highest**. |
+| **User-facing labels** | **Grade 1–5** = axis low → high. **Filename stems** match slots: `lowest`, `low`, `mid`, `high`, `highest`. |
+| **Parallelism** | **One `GenerateImage` per worker.** Local: **subagents** (2 in phase 1, 3 in phase 2). Cloud: **multiple workers** or **sequential** — never multiple generations in one agent turn. |
 | **src / handoff** | **No `src/` for v1** — paths and brief pass through the agent + SKILL only. |
 | **Constants (#8)** | **Standard defaults** for asset-like subjects; **user-declared** when only one facet should move — see [locked #8](#8--constant-locks-locked). |
 | **Failures (#9)** | **Stop** on error; short notice (what/when); present **partial** results if any — see [locked #9](#9--failures-locked). |
 
 ---
 
-## Grade ↔ axis slot ↔ generation map
+## Grades and axis slots
 
-**Generation order** (internal IDs **image 1 … image 5**) differs from **Grade** order on the axis.
+**Grade number = position on axis.** Filename stem = slot name (no `step-NN`).
 
-| Grade (present low → high) | Axis slot (filename stem) | Generation image | How it is produced |
-|---------------------------|----------------------------|------------------|---------------------|
-| **1** | `low` | **4** | Phase 2: lower on axis than image 1; ref **image 1** (`mid`) |
-| **2** | `mid-low` | **5** | Phase 3: between images **1** and **4** on axis; refs **1 + 4** |
-| **3** | `mid` | **1** | Phase 1: middle anchor; elaborated brief (+ optional user `REF`) |
-| **4** | `mid-high` | **3** | Phase 3: between images **1** and **2** on axis; refs **1 + 2** |
-| **5** | `high` | **2** | Phase 2: higher on axis than image 1; ref **image 1** (`mid`) |
+| Grade | Slot (filename) | Phase |
+|-------|-----------------|--------|
+| **1** | `lowest` | 2 — extrapolate below anchor `low` |
+| **2** | `low` | **1 — anchor** |
+| **3** | `mid` | 2 — **only interpolation** (between `low` and `high`) |
+| **4** | `high` | **1 — anchor** |
+| **5** | `highest` | 2 — extrapolate above anchor `high` |
 
 ```
-axis:  low ─────────────────────────────────────────── high
-       Grade:  1      2       3        4         5
-       slot:  low  mid-low  mid  mid-high    high
-       gen:    4      5       1        3         2
+axis:  lowest ─── low ─── mid ─── high ─── highest
+Grade:    1        2       3       4        5
 ```
 
-When presenting results, always show **Grades 1–5** with images sorted on the axis (not in generation order).
+Present **Grades 1→5** in this order.
 
 ---
 
-## Generation recipe (locked)
+## Generation recipe (locked, 2026-12-29)
+
+**One `GenerateImage` per worker.** Orchestrator does not batch multiple generations in one turn on Cloud.
 
 ```mermaid
 flowchart TD
-  P0[Elaborate SUBJECT + AXIS]
-  P1[Phase 1: GenerateImage → image 1 / mid / Grade 3]
-  P2a[Phase 2a: image 2 / high / Grade 5]
-  P2b[Phase 2b: image 4 / low / Grade 1]
-  P3a[Phase 3a: image 3 / mid-high / Grade 4]
-  P3b[Phase 3b: image 5 / mid-low / Grade 2]
-  P0 --> P1
-  P1 --> P2a
-  P1 --> P2b
-  P2a --> P3a
-  P2b --> P3b
+  P0[Elaborate SUBJECT + AXIS + CONSTANTS]
+  P1a[Phase 1a: low Grade 2 anchor]
+  P1b[Phase 1b: high Grade 4 anchor]
+  P2a[Phase 2a: lowest from low]
+  P2b[Phase 2b: mid from low + high]
+  P2c[Phase 2c: highest from high]
+  P0 --> P1a
+  P0 --> P1b
+  P1a --> P2a
+  P1b --> P2b
+  P1a --> P2b
+  P1b --> P2b
+  P1b --> P2c
 ```
 
-### Phase 1 — middle anchor
+### Setup
 
-1. Clarify missing inputs (`SUBJECT`, `AXIS`, optional `REF`, `ASPECT`, optional `LOW_LABEL` / `HIGH_LABEL`).
-2. **Elaborate** a brief: what stays constant, what moves on `AXIS`, and what “middle” means for this run.
-3. `GenerateImage` → save as **`<run>-mid`** (generation **image 1**). Record absolute path for later refs.
+1. Clarify `SUBJECT`, `AXIS`, optional `REF`, `ASPECT`, optional `LOW_LABEL` / `HIGH_LABEL`.
+2. Post **`CONSTANTS`** and **master brief** (hybrid elaboration).
+3. Choose **`runId`** for filenames (`<runId>-lowest.jpg`, …).
 
-### Phase 2 — branch up and down (parallel)
+### Phase 1 — two anchors (grades 2 and 4)
 
-| Gen | Axis intent | `reference_image_paths` | Filename slot |
-|-----|-------------|-------------------------|---------------|
-| **2** | **Higher** than image 1 | `[path to image 1]` (+ user `REF` only if still needed) | `high` |
-| **4** | **Lower** than image 1 | `[path to image 1]` | `low` |
+Run **two workers in parallel** when possible (local: subagents; Cloud: workers or sequential).
 
-### Phase 3 — interpolate (parallel)
+| Slot | Grade | Refs | Axis intent |
+|------|-------|------|-------------|
+| **`low`** | 2 | optional `[REF]` only | Clear **lower anchor** on `AXIS` — below mid, above lowest; not the extreme |
+| **`high`** | 4 | optional `[REF]` only | Clear **upper anchor** on `AXIS` — above mid, below highest; not the extreme |
 
-| Gen | Axis intent | `reference_image_paths` | Filename slot |
-|-----|-------------|-------------------------|---------------|
-| **3** | **Between** images 1 and 2, **biased toward 1** (Grade 4 not near high) | `[path to 1, path to 2]` | `mid-high` |
-| **5** | **Between** images 1 and 4, **biased toward 4** (Grade 2 not near mid) | `[path to 1, path to 4]` | `mid-low` |
+Record both absolute paths before phase 2.
 
-Phase 2 anchors **2** and **4** are **ladder max/min**, not small nudges from mid. Before present, agent checks adjacent Grades on `AXIS` (especially **4 vs 5**); if indistinguishable, **stop** per failure policy and offer targeted regen.
+### Phase 2 — lowest, mid, highest (grades 1, 3, 5)
+
+Run **three workers in parallel** when possible.
+
+| Slot | Grade | Refs | Axis intent |
+|------|-------|------|-------------|
+| **`lowest`** | 1 | `[low]` | **Below** anchor `low` on `AXIS` (grade 1 extreme) |
+| **`mid`** | 3 | `[low, high]` | **Between** anchors `low` and `high` — **only interpolation** in this recipe |
+| **`highest`** | 5 | `[high]` | **Above** anchor `high` on `AXIS` (grade 5 extreme) |
+
+### Ladder separation check
+
+Before present, **Read** adjacent grades on `AXIS` (especially **high vs highest**, **low vs lowest**, **low vs mid**). If a pair is indistinguishable, **stop** ([#9](#9--failures-locked)) and report which pair; wait for user before regen.
 
 ### After all five
 

@@ -65,3 +65,11 @@ Compare v1 vs v2 folders for Grade 4↔5 separation before adding ladder critiqu
 | 1–5 | … | `smoke-sword-scary-v3/smoke-sword-scary-v3-*.jpg` |
 
 If 4↔5 still collapse on icon subjects, try a subject with more axis headroom or accept ladder critique stop before user pick.
+
+---
+
+## Re-smoke v4 (2026-12-29) — anchor-first recipe
+
+**New recipe:** phase 1 anchors **low** (G2) + **high** (G4); phase 2 **lowest**←low, **mid**←low+high, **highest**←high. Slots: `lowest`, `low`, `mid`, `high`, `highest`. See DESIGN + SKILL on PR #2.
+
+`runId` **`smoke-sword-scary-v4`** — files in `smoke-sword-scary-v4/`.
