@@ -34,3 +34,22 @@ All five slots generated successfully (phases 1 → 2 parallel → 3 parallel).
 - Multi-ref (`[mid, high]` / `[mid, low]`) accepted by `GenerateImage` on this run.
 - User Grade pick was not simulated (automated smoke only).
 - Re-run manually: invoke gradual-building skill with the inputs table above.
+- **v1 issue:** Grades 4 vs 5 often look very similar (weak `high` anchor).
+
+---
+
+## Re-smoke v2 (2026-12-29) — stronger anchors
+
+Same inputs; `runId` **`smoke-sword-scary-v2`**.
+
+**Prompt change only:** Phase 2 `high` = clear **maximum** on ladder; `low` = clear **minimum**. Phase 3 `mid-high` explicitly **less extreme than high** with visible gap to Grade 5.
+
+| Grade | Slot | File |
+|-------|------|------|
+| 1 | low | `smoke-sword-scary-v2/smoke-sword-scary-v2-low.jpg` |
+| 2 | mid-low | `smoke-sword-scary-v2/smoke-sword-scary-v2-mid-low.jpg` |
+| 3 | mid | `smoke-sword-scary-v2/smoke-sword-scary-v2-mid.jpg` |
+| 4 | mid-high | `smoke-sword-scary-v2/smoke-sword-scary-v2-mid-high.jpg` |
+| 5 | high | `smoke-sword-scary-v2/smoke-sword-scary-v2-high.jpg` |
+
+Compare v1 vs v2 folders for Grade 4↔5 separation before adding ladder critique to SKILL.
