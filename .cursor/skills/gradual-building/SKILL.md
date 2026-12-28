@@ -85,8 +85,10 @@ Both use ref `[pathToMid]` (+ `REF` only if you still need it for identity; usua
 
 | Slot | Gen image | Grade | Axis vs mid |
 |------|-----------|-------|-------------|
-| `high` | 2 | 5 | **Higher** on `AXIS` |
-| `low` | 4 | 1 | **Lower** on `AXIS` |
+| `high` | 2 | 5 | **Ladder maximum** on `AXIS` — must read as clearly scarier than mid will allow for Grade 5 |
+| `low` | 4 | 1 | **Ladder minimum** on `AXIS` — must read as clearly milder than mid will allow for Grade 1 |
+
+In slot intent, say explicitly: *Grade 5 anchor = upper extreme for this five-step ladder*, not “a bit more” than mid.
 
 `filename`: `<runId>-high.jpg`, `<runId>-low.jpg`
 
@@ -96,10 +98,19 @@ If **either** call fails → [On failure](#on-failure-stop). Do not start phase 
 
 | Slot | Gen image | Grade | Refs | Axis |
 |------|-----------|-------|------|------|
-| `mid-high` | 3 | 4 | `[mid, high]` | **Between** mid and high on `AXIS` |
-| `mid-low` | 5 | 2 | `[mid, low]` | **Between** mid and low on `AXIS` |
+| `mid-high` | 3 | 4 | `[mid, high]` | **Between** mid and high, biased **toward mid** (~lower third of the interval — one clear step above mid, **not** near high) |
+| `mid-low` | 5 | 2 | `[mid, low]` | **Between** low and mid, biased **toward low** (~lower third above low — one step above Grade 1, **not** near mid) |
+
+**Grade 4 vs 5:** If `mid-high` looks like `high`, the ladder failed. Prompt must forbid copying the high anchor; Grade 4 should be visibly closer to **mid** than to **high**.
 
 `filename`: `<runId>-mid-high.jpg`, `<runId>-mid-low.jpg`
+
+### Ladder separation check (before present)
+
+With **Read**, open **Grade 4** and **Grade 5** (and optionally other adjacent pairs). On **`AXIS` only**, ask: can a human tell them apart?
+
+- If **4 and 5 are not distinguishable** → [On failure](#on-failure-stop): say the **4↔5** pair failed, show partial set, suggest regen **`high`** (stronger max) and/or **`mid-high`** (more bias toward mid). Do **not** ask the user to pick until they direct a retry.
+- Same for **1↔2** if `low` and `mid-low` collapse.
 
 ### Present and select
 

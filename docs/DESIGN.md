@@ -117,8 +117,10 @@ flowchart TD
 
 | Gen | Axis intent | `reference_image_paths` | Filename slot |
 |-----|-------------|-------------------------|---------------|
-| **3** | **Between** images 1 and 2 | `[path to 1, path to 2]` | `mid-high` |
-| **5** | **Between** images 1 and 4 | `[path to 1, path to 4]` | `mid-low` |
+| **3** | **Between** images 1 and 2, **biased toward 1** (Grade 4 not near high) | `[path to 1, path to 2]` | `mid-high` |
+| **5** | **Between** images 1 and 4, **biased toward 4** (Grade 2 not near mid) | `[path to 1, path to 4]` | `mid-low` |
+
+Phase 2 anchors **2** and **4** are **ladder max/min**, not small nudges from mid. Before present, agent checks adjacent Grades on `AXIS` (especially **4 vs 5**); if indistinguishable, **stop** per failure policy and offer targeted regen.
 
 ### After all five
 

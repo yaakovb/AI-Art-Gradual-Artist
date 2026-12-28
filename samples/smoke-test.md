@@ -53,3 +53,15 @@ Same inputs; `runId` **`smoke-sword-scary-v2`**.
 | 5 | high | `smoke-sword-scary-v2/smoke-sword-scary-v2-high.jpg` |
 
 Compare v1 vs v2 folders for Grade 4↔5 separation before adding ladder critique to SKILL.
+
+---
+
+## Re-smoke v3 (2026-12-29) — mid-high biased toward mid
+
+`runId` **`smoke-sword-scary-v3`**. Phase 2 ladder max/min anchors; Grade 4 prompt: ~one-third from mid toward high, **not** near high. SKILL/DESIGN updated with separation check + bias wording (PR #2).
+
+| Grade | Slot | File |
+|-------|------|------|
+| 1–5 | … | `smoke-sword-scary-v3/smoke-sword-scary-v3-*.jpg` |
+
+If 4↔5 still collapse on icon subjects, try a subject with more axis headroom or accept ladder critique stop before user pick.
