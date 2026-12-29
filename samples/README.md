@@ -8,10 +8,10 @@ Use with the gradual-building skill (no `REF` required):
 |-------|--------|
 | `SUBJECT` | Cartoon game-style **sword icon**, simple silhouette, side view |
 | `AXIS` | **scary** (ominous / threatening mood) |
-| `ASPECT` | `1:1` |
+| `SHEET_ASPECT` | `16:9` |
 | `runId` | `smoke-sword-scary` |
 
-Expected outcome: five images, Grades 1–5, slots `lowest`, `low`, `mid`, `high`, `highest` (recipe v4: phase 1 anchors `low`+`high`, phase 2 `lowest`+`mid`+`highest`). Example folder: `smoke-sword-scary-v4/`.
+Expected outcome: **one** contact sheet `<runId>-sheet.jpg` — five panels left→right = Grades 1–5 on `AXIS`. No levers, no multi-phase gens. Optional hero image after user picks a grade.
 
 See [smoke-test.md](smoke-test.md) for the last recorded agent run (paths and notes).
 
