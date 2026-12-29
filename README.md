@@ -33,12 +33,12 @@ Skills are **optional to chain**. Standalone: run gradual building → pick a Gr
 ```
 .cursor/skills/gradual-building/SKILL.md   # Agent workflow
 docs/DESIGN.md                              # Spec, recipe, CLI tradeoffs
-samples/smoke-bull-polygon-gradual-v1/      # Canonical example images
+samples/smoke-goblin-evil-gradual-v1/       # Canonical example images
 ```
 
 ## Usage (future)
 
-> Run the gradual-building skill with SUBJECT "polygon style bull", AXIS "low-poly stylization", …
+> Run the gradual-building skill with SUBJECT "evil goblin fighter", AXIS "evil", …
 
 See `docs/DESIGN.md` for inputs, the Grade map, and skill-only vs CLI.
 

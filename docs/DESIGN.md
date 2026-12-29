@@ -389,7 +389,7 @@ Refs ([phase 2](#phase-2--lowest-mid-highest-grades-1-3-5)) still apply; levers 
 
 **Yaakov (2026-12-29):** One `GenerateImage`, five panels in one file, Grades **1→5** left→right. Same **CONSTANTS** in every panel; only **`AXIS`** intensity changes. **No levers**, no anchor phases. User picks a **Grade** by panel; optional later hero gen at full resolution.
 
-Canonical repo samples: `samples/smoke-bull-polygon-gradual-v1/` (five grades).
+Canonical repo samples: `samples/smoke-goblin-evil-gradual-v1/` (five grades).
 
 ---
 
