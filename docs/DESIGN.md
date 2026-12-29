@@ -56,6 +56,7 @@ When a descriptor is fuzzy, the skill produces a **graded set of five images** a
 | **src / handoff** | **No `src/` for v1** — paths and brief pass through the agent + SKILL only. |
 | **Constants (#8)** | **Standard defaults** for asset-like subjects; **user-declared** when only one facet should move — see [locked #8](#8--constant-locks-locked). |
 | **Failures (#9)** | **Stop** on error; short notice (what/when); present **partial** results if any — see [locked #9](#9--failures-locked). |
+| **Axis levers (#13)** | **Three internal levers** per run; user never sees names — see [Three levers](#three-levers-locked-2026-12-29). |
 
 ---
 
@@ -104,8 +105,9 @@ flowchart TD
 ### Setup
 
 1. Clarify `SUBJECT`, `AXIS`, optional `REF`, `ASPECT`, optional `LOW_LABEL` / `HIGH_LABEL`.
-2. Post **`CONSTANTS`** and **master brief** (hybrid elaboration).
-3. Choose **`runId`** for filenames (`<runId>-lowest.jpg`, …).
+2. Post **`CONSTANTS`** and **master brief** in chat (hybrid elaboration) — **not** the three levers ([#13](#13--three-levers-locked)).
+3. Derive **three levers** internally before phase 1 ([Three levers](#three-levers-locked-2026-12-29)).
+4. Choose **`runId`** for filenames (`<runId>-lowest.jpg`, …).
 
 ### Phase 1 — two anchors (grades 2 and 4)
 
@@ -113,10 +115,12 @@ Run **two workers in parallel** when possible (local: subagents; Cloud: workers 
 
 | Slot | Grade | Refs | Axis intent |
 |------|-------|------|-------------|
-| **`low`** | 2 | optional `[REF]` only | Clear **lower anchor** on `AXIS` — below mid, above lowest; not the extreme |
-| **`high`** | 4 | optional `[REF]` only | Clear **upper anchor** on `AXIS` — above mid, below highest; not the extreme |
+| **`low`** | 2 | optional `[REF]` only | Clear **lower anchor** on `AXIS` — below mid, above lowest; not the extreme. **Levers:** push **two** levers to **low**; third lever **neutral** (does not carry the anchor). |
+| **`high`** | 4 | optional `[REF]` only | Clear **upper anchor** on `AXIS` — above mid, below highest; not the extreme. **Levers:** push **two** levers to **high**; third lever **neutral**. |
 
 Record both absolute paths before phase 2.
+
+Slot `description` text must **apply** lever positions in natural language; do **not** expose lever labels (A/B/C) to the user.
 
 ### Phase 2 — lowest, mid, highest (grades 1, 3, 5)
 
@@ -124,9 +128,9 @@ Run **three workers in parallel** when possible.
 
 | Slot | Grade | Refs | Axis intent |
 |------|-------|------|-------------|
-| **`lowest`** | 1 | `[low]` | **Below** anchor `low` on `AXIS` (grade 1 extreme) |
-| **`mid`** | 3 | `[low, high]` | **Between** anchors `low` and `high` — **only interpolation** in this recipe |
-| **`highest`** | 5 | `[high]` | **Above** anchor `high` on `AXIS` (grade 5 extreme) |
+| **`lowest`** | 1 | `[low]` | **Below** anchor `low` on `AXIS` (grade 1 extreme). **Levers:** push the same **two** levers **farther low**; engage the **third** lever on the low side for extra punch (“oomph”). |
+| **`mid`** | 3 | `[low, high]` | **Between** anchors — **only interpolation** in this recipe. **Levers:** pull **all three** toward **middle** on `AXIS` (rebalance; not an extreme on any lever). |
+| **`highest`** | 5 | `[high]` | **Above** anchor `high` on `AXIS` (grade 5 extreme). **Levers:** push the same **two** levers **farther high**; engage the **third** lever on the high side for extra punch. |
 
 ### Ladder separation check
 
@@ -325,6 +329,53 @@ State the chosen constants in chat **before** phase 1 so the user can correct th
 
 Not the same as **extra prompt thinking** (~10 global approaches); ladder-only unless the user asks for that skill.
 
+Each slot intent must reflect [three-lever](#13--three-levers-locked) positions in prose (constants + axis level), without naming levers to the user.
+
+---
+
+### #13 — Three levers (locked)
+
+**Yaakov (2026-12-29):** Before generating, the agent names **three distinct ways** the image can move on `AXIS`. **User does not see lever names** — they stay in orchestrator/worker reasoning and in each `GenerateImage` description as applied effects only.
+
+**Why:** A single adjective (“scary,” “cartoony”) makes the model mix unrelated cues run to run. Fixing **which two levers define the anchors** and **which lever adds extreme punch** keeps the ladder comparable.
+
+#### Derive once per run (internal)
+
+1. Name three levers in one short internal line each (e.g. “lighting contrast,” “surface wear,” “silhouette sharpness”).
+2. Assign the **same three** for all five slots; only **positions** change.
+
+#### Lever positions by slot
+
+| Slot | Grade | Lever 1 & 2 | Lever 3 |
+|------|-------|-------------|---------|
+| `low` | 2 | **Low** | **Neutral** (not used to define the anchor) |
+| `high` | 4 | **High** | **Neutral** |
+| `lowest` | 1 | **Farther low** (beyond `low`) | **Low** — extra punch on the low side |
+| `highest` | 5 | **Farther high** (beyond `high`) | **High** — extra punch on the high side |
+| `mid` | 3 | **Middle** — pull back from both anchors | **Middle** — same |
+
+**Pairing:** Use the **same** two levers on `low`/`high` and on `lowest`/`highest` (only intensity changes). The **third** lever is the one that stays neutral on anchors and carries extremes + mid rebalance.
+
+Refs ([phase 2](#phase-2--lowest-mid-highest-grades-1-3-5)) still apply; levers shape **wording** inside each description.
+
+#### Internal examples (do not paste lever names to user)
+
+**Sword icon · `AXIS` scary · CONSTANTS locked**
+
+| Lever (internal) | Low end | High end |
+|------------------|---------|----------|
+| Lighting & atmosphere | Flat, even studio light | Heavy shadow, cold grade, vignette |
+| Blade wear story | Clean steel | Rust, stains, violent history |
+| Line energy | Soft, ceremonial edges | Angular, predatory silhouette details |
+
+**Gym portrait · `AXIS` cartoony · CONSTANTS locked**
+
+| Lever (internal) | Low end | High end |
+|------------------|---------|----------|
+| Outline / cel | Barely outlined | Bold ink, flat color blocks |
+| Face simplification | Photo-like features | Toon ratios, minimal texture |
+| Render family | Semi-real illustration | Graphic animation still |
+
 ---
 
 ## Open questions still open
@@ -342,6 +393,7 @@ _None blocking gradual-building v1 implementation._
 | **10** | **Agensi / marketplace layout** — decide when **all three** skills are finished (deferred, not blocking v1). |
 | **11** | Cloud push access — granted 2026-12-25. |
 | **12** | **Elaboration** — **hybrid** master brief + per-slot intent (2026-12-28). |
+| **13** | **Three levers** — internal only; anchor = 2 levers low/high; extremes + third; mid = center all three (2026-12-29). |
 
 ---
 

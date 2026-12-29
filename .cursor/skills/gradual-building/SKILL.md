@@ -47,8 +47,9 @@ Post **`CONSTANTS`** in chat before phase 1. Default asset-like: same subject id
 
 ## Elaboration (hybrid)
 
-1. **Master brief** once in chat (`SUBJECT`, `AXIS`, `CONSTANTS`, what each slot means on the axis).
-2. **Slot intent** at the start of each worker’s `description` (2–4 sentences).
+1. **Master brief** once in chat (`SUBJECT`, `AXIS`, `CONSTANTS`, what each slot means on the axis). **Do not** show lever names to the user ([#13](../../../docs/DESIGN.md#13--three-levers-locked)).
+2. **Three levers (internal):** before phase 1, name three distinct ways this `AXIS` can move; use the same levers for all five slots. See [lever positions](../../../docs/DESIGN.md#13--three-levers-locked).
+3. **Slot intent** at the start of each worker’s `description` (2–4 sentences): constants, axis slot, refs, and **applied** lever effects in natural language (no A/B/C labels).
 
 ## Recipe
 
@@ -70,7 +71,7 @@ lowest ─── low ─── mid ─── high ─── highest
 ### Orchestrator checklist
 
 ```
-- [ ] Inputs, CONSTANTS, master brief
+- [ ] Inputs, CONSTANTS, master brief; derive three levers (internal only)
 - [ ] Phase 1: workers → `low` (G2) + `high` (G4); collect paths
 - [ ] Phase 2: workers → `lowest` (G1), `mid` (G3), `highest` (G5); collect paths
 - [ ] Separation check on AXIS (esp. high↔highest, low↔lowest)
@@ -80,20 +81,22 @@ lowest ─── low ─── mid ─── high ─── highest
 
 ### Worker prompts (summary)
 
+Apply [three levers](../../../docs/DESIGN.md#13--three-levers-locked) inside each description (user never sees lever names).
+
 **Phase 1 — no prior generated refs** (optional user `REF` only):
 
 | Slot | Intent |
 |------|--------|
-| `low` | Grade **2** anchor: clearly on the low side of mid on `AXIS`, not grade 1 extreme |
-| `high` | Grade **4** anchor: clearly on the high side of mid on `AXIS`, not grade 5 extreme |
+| `low` | Grade **2** anchor on `AXIS`; **two** levers at **low**, third **neutral** |
+| `high` | Grade **4** anchor on `AXIS`; **two** levers at **high**, third **neutral** |
 
 **Phase 2:**
 
 | Slot | Refs | Intent |
 |------|------|--------|
-| `lowest` | `[low]` | Grade **1**: below `low` on `AXIS` |
-| `mid` | `[low, high]` | Grade **3**: between anchors — **only** interpolation |
-| `highest` | `[high]` | Grade **5**: above `high` on `AXIS` |
+| `lowest` | `[low]` | Grade **1**: same two levers **farther low** + third lever **low** for punch |
+| `mid` | `[low, high]` | Grade **3**: **all three levers mid** — rebalance between anchors |
+| `highest` | `[high]` | Grade **5**: same two levers **farther high** + third lever **high** for punch |
 
 ### Present and select
 
