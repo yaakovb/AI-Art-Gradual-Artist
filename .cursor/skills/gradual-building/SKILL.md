@@ -14,7 +14,7 @@ Spec: [docs/DESIGN.md](../../../docs/DESIGN.md).
 - **Five `GenerateImage` calls**, in order: `lowest` → `low` → `mid` → `high` → `highest` (Grades **1–5**). **No interpolation** (never ref skip-ahead or blend two anchors).
 - **Grade 1:** optional user **`REF` only**; no prior generated refs.
 - **Grades 2–5:** `reference_image_paths` = **previous slot only**.
-- **One lever per step** for 2–5; choose levers at setup. Prompt must demand a **noticeable** change on that lever — not a subtle pass.
+- **Double bump** on grades **2–5**: each step increases **two** levers by **LARGE** obvious deltas (L1+L2, L2+L3, L3+L4, L4 max compound). Not one lever alone.
 - Enforce **`CONSTANTS`** every call.
 - If step **N** is not visibly different from **N−1** on `AXIS`: **stop** ([#9](../../../docs/DESIGN.md#9--failures-locked)).
 - On request (or while calibrating): show **slot label + full prompt + image** per grade.
@@ -39,8 +39,8 @@ Post **`CONSTANTS`** before grade 1. Default asset-like: same identity/framing, 
 ## Setup (before grade 1)
 
 1. Master brief in chat: `SUBJECT`, `AXIS`, `CONSTANTS`, what grades 1 and 5 mean.
-2. Pick **four levers** for this axis (e.g. scary sword: lighting-mood, surface-wear, atmospheric-vignette, silhouette-menace).
-3. Map levers → grades **2, 3, 4, 5** (one lever each). Grade **1** = all levers at min.
+2. Pick **four levers** L1–L4 for this axis (e.g. scary sword: lighting-mood, surface-wear, atmospheric-vignette, silhouette-menace).
+3. **Double bump** map: G2 L1+L2, G3 L2+L3, G4 L3+L4, G5 L4 extreme + compound. Grade **1** = all levers at min.
 
 ## Prompt template (grades 2–5)
 
@@ -48,8 +48,8 @@ Include every time:
 
 - Grade **N** of 5 on **`AXIS`**.
 - Match reference **CONSTANTS** / composition / identity.
-- **Only** increase **{lever name}** by a **large, obvious** step — viewer must see the difference immediately vs reference.
-- Do **not** redesign the subject; exaggerate **that lever only**.
+- **DOUBLE BUMP:** increase **{lever A}** AND **{lever B}** each by a **large, obvious** step — viewer must see the difference immediately vs reference.
+- Do **not** redesign the subject; exaggerate **those two levers only**.
 
 ## Orchestrator checklist
 

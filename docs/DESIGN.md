@@ -106,16 +106,25 @@ flowchart LR
 | Grade | Slot | Refs | What changes |
 |-------|------|------|----------------|
 | **1** | `lowest` | optional user `REF` only | Baseline on `AXIS`; all levers minimum |
-| **2** | `low` | `[lowest]` | **One lever +1** (large, obvious delta) |
-| **3** | `mid` | `[low]` | **Next lever +1** (large, obvious delta) |
-| **4** | `high` | `[mid]` | **Next lever +1** (large, obvious delta) |
-| **5** | `highest` | `[high]` | **Last lever +1** (large, obvious delta) |
+| **2** | `low` | `[lowest]` | **Double bump** — two levers, large obvious deltas |
+| **3** | `mid` | `[low]` | **Double bump** |
+| **4** | `high` | `[mid]` | **Double bump** |
+| **5** | `highest` | `[high]` | **Double bump** |
+
+Assign **four levers** (L1–L4) at setup. **Double bump** pairing (default):
+
+| Grade | Primary lever | Secondary lever (also LARGE) |
+|-------|----------------|------------------------------|
+| 2 | L1 | L2 |
+| 3 | L2 | L3 |
+| 4 | L3 | L4 |
+| 5 | L4 | L4 again + compound max on axis (push both to extreme) |
 
 Each prompt for grades **2–5** must:
 
 1. Repeat **CONSTANTS** and “match reference composition / identity.”
-2. Name the **single lever** increasing this step (plain English in the `description`).
-3. Include **noticeability**: the step must be **obvious at a glance** vs the reference — not a subtle tweak. If the model under-reacts, **exaggerate that lever only**.
+2. Name **both levers** for this step’s double bump (plain English).
+3. Include **noticeability**: **obvious at a glance** vs reference — not a subtle tweak. **Exaggerate those two levers only**; do not redesign the subject.
 4. **Not** ask for a generic increase on the adjective alone.
 
 **Show prompts:** When the user is calibrating (or asks), present **label + full prompt + image** after each grade.
