@@ -82,47 +82,60 @@ Present **Grades 1→5** in this order.
 
 ## Generation recipe (locked, 2026-12-29)
 
-**One `GenerateImage` per ladder run.** Five grades appear as **five equal panels** in a single contact sheet (one file). No multi-phase anchors, no reference chaining between generated slots, **no axis levers**.
+**Five sequential `GenerateImage` calls** — no interpolation, no contact sheet by default. **Grade 1** is generated alone; grades **2–5** each use **only the immediately previous grade** as `reference_image_paths`. **No** “more scary” without naming the **one lever** that jumps this step.
 
 ```mermaid
-flowchart TD
-  P0[CONSTANTS + master brief in chat]
-  P1[One GenerateImage: 5-panel sheet]
-  P2[User picks Grade 1-5 by panel]
-  P3[Optional hero regen full-res]
-  P0 --> P1 --> P2 --> P3
+flowchart LR
+  G1[Grade 1 lowest]
+  G2[Grade 2 + lever]
+  G3[Grade 3 + lever]
+  G4[Grade 4 + lever]
+  G5[Grade 5 + lever]
+  G1 --> G2 --> G3 --> G4 --> G5
 ```
 
 ### Setup
 
-1. Clarify `SUBJECT`, `AXIS`, optional `REF`, optional `LOW_LABEL` / `HIGH_LABEL`.
-2. Post **`CONSTANTS`** and **master brief** in chat (what Grade 1 vs 5 mean on `AXIS`; user can correct before generate).
-3. Choose **`runId`**; output file **`<runId>-sheet.jpg`**.
+1. Clarify `SUBJECT`, `AXIS`, optional `REF`, `ASPECT`, optional `LOW_LABEL` / `HIGH_LABEL`.
+2. Post **`CONSTANTS`** and **master brief** in chat.
+3. Pick **four high-impact levers** for this `AXIS` (internal names); assign **one lever per step** for grades 2–5. Grade 1 sets all levers at minimum.
+4. Choose **`runId`**; filenames **`<runId>-lowest.jpg`** … **`<runId>-highest.jpg`**.
 
-### Sheet layout
+### Per-grade generation (no interpolation)
 
-| Field | Default |
-|-------|---------|
-| Panels | **5** equal columns, **one row**, left → right = **Grade 1 → 5** |
-| `aspect_ratio` | **`16:9`** for the sheet (landscape strip). Use **`9:16`** only when a tall vertical strip fits the subject better. |
-| `reference_image_paths` | Optional user **`REF`** only (identity / scene lock) |
-| `description` | One continuous brief: **CONSTANTS** + explicit **panel 1…5** wording on `AXIS` only; require **visible difference between every adjacent panel** |
+| Grade | Slot | Refs | What changes |
+|-------|------|------|----------------|
+| **1** | `lowest` | optional user `REF` only | Baseline on `AXIS`; all levers minimum |
+| **2** | `low` | `[lowest]` | **One lever +1** (large, obvious delta) |
+| **3** | `mid` | `[low]` | **Next lever +1** (large, obvious delta) |
+| **4** | `high` | `[mid]` | **Next lever +1** (large, obvious delta) |
+| **5** | `highest` | `[high]` | **Last lever +1** (large, obvious delta) |
 
-Do **not** split into five separate `GenerateImage` calls for the default ladder pass.
+Each prompt for grades **2–5** must:
+
+1. Repeat **CONSTANTS** and “match reference composition / identity.”
+2. Name the **single lever** increasing this step (plain English in the `description`).
+3. Include **noticeability**: the step must be **obvious at a glance** vs the reference — not a subtle tweak. If the model under-reacts, **exaggerate that lever only**.
+4. **Not** ask for a generic increase on the adjective alone.
+
+**Show prompts:** When the user is calibrating (or asks), present **label + full prompt + image** after each grade.
 
 ### Ladder separation check
 
-**Read** the sheet. If any **adjacent panels** (1↔2, 2↔3, 3↔4, 4↔5) look the same on `AXIS`, **stop** ([#9](#9--failures-locked)), say which pair, wait for user before regen.
+After each grade (or before present), **Read** against the previous image. If the new grade is **barely or not distinguishable** on `AXIS`, **stop** ([#9](#9--failures-locked)), report the pair, and wait — do not silently continue the chain.
 
-### After the sheet
+### After all five
 
-1. Present the sheet; label **Grades 1–5** left to right.
-2. User picks a **Grade**; confirm in **chat** (panel position = grade).
-3. **Optional hero:** if the user wants a full-resolution single image, one follow-up `GenerateImage` using the chosen grade’s intent + same `CONSTANTS` (and `REF` if used). Not automatic.
+1. Present **Grades 1–5** (paths or thumbnails).
+2. User picks a **Grade**; confirm in **chat**.
+
+### Alternate: contact sheet ([#14](#14--single-run-contact-sheet-alternate))
+
+Optional one-shot five-panel preview when the user asks; not the default ladder.
 
 ### Deprecated (smoke history only)
 
-Earlier v1 drafts used **two-phase anchor chaining** and **#13 three levers** — kept below for history; **do not** use for new runs unless explicitly experimenting.
+Two-phase anchor chaining, hidden three-lever anchors ([#13](#13--three-levers-superseded)), and mid interpolation — history only.
 
 ---
 

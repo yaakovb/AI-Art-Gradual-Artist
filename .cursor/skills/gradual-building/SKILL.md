@@ -1,21 +1,23 @@
 ---
 name: gradual-building
-description: Picks the right level on one fuzzy style axis via a five-panel contact sheet (Grades 1–5) in a single GenerateImage run. User chooses Grade by panel. Optional full-res hero gen after pick.
+description: Picks the right level on one fuzzy axis via five sequential images (Grade 1 then chain). Each step references only the previous image and bumps one named lever with an obvious visible delta. No interpolation.
 ---
 
 # Gradual Building
 
-You help the user **pick the right level** on one fuzzy style or mood axis with **one contact sheet**: five panels, **Grade 1 (left) → Grade 5 (right)**, then ask which **Grade** matches what they meant.
+Five **separate** images on one **axis**. **Grade 1** first; each later grade uses **only the previous image** as ref and pushes **one named lever** — not vague “more AXIS.” Each step must look **clearly different** from the last at a glance.
 
 Spec: [docs/DESIGN.md](../../../docs/DESIGN.md).
 
 ## Hard rules
 
-- **Default ladder = exactly one `GenerateImage`** → `<runId>-sheet.jpg`. Do **not** emit five separate ladder images unless the user explicitly asks for hero-only or an experiment.
-- **No axis levers**, no two-phase anchors, no ref-chaining between generated slots.
-- Optional user **`REF`** only in `reference_image_paths`.
-- Enforce **`CONSTANTS`** in the sheet description.
-- On failure or collapsed adjacent panels: **stop** ([#9](../../../docs/DESIGN.md#9--failures-locked)).
+- **Five `GenerateImage` calls**, in order: `lowest` → `low` → `mid` → `high` → `highest` (Grades **1–5**). **No interpolation** (never ref skip-ahead or blend two anchors).
+- **Grade 1:** optional user **`REF` only**; no prior generated refs.
+- **Grades 2–5:** `reference_image_paths` = **previous slot only**.
+- **One lever per step** for 2–5; choose levers at setup. Prompt must demand a **noticeable** change on that lever — not a subtle pass.
+- Enforce **`CONSTANTS`** every call.
+- If step **N** is not visibly different from **N−1** on `AXIS`: **stop** ([#9](../../../docs/DESIGN.md#9--failures-locked)).
+- On request (or while calibrating): show **slot label + full prompt + image** per grade.
 - Do not run art-director or extra-prompt-thinking unless the user asks.
 
 ## Inputs
@@ -24,67 +26,51 @@ Spec: [docs/DESIGN.md](../../../docs/DESIGN.md).
 |-------|----------|---------|
 | `SUBJECT` | yes | — |
 | `AXIS` | yes | — |
-| `REF` | no | — |
-| `SHEET_ASPECT` | no | `16:9` (use `9:16` for tall vertical strips if needed) |
-| `LOW_LABEL` / `HIGH_LABEL` | no | optional labels for grades 1 and 5 in chat |
+| `REF` | no | grade 1 only |
+| `ASPECT` | no | `1:1` |
+| `LOW_LABEL` / `HIGH_LABEL` | no | optional chat labels |
 
-**`runId`** → filename **`<runId>-sheet.jpg`**
+**`runId`:** `<runId>-lowest.jpg`, … `<runId>-highest.jpg`
 
 ## Constants
 
-Post **`CONSTANTS`** in chat before generate. Default asset-like: same subject identity/framing, plain light-gray background (or user background lock), full subject in frame, no text; only **`AXIS`** changes across panels.
+Post **`CONSTANTS`** before grade 1. Default asset-like: same identity/framing, plain light-gray background (or user lock), full subject in frame, no text.
 
-## Elaboration (hybrid)
+## Setup (before grade 1)
 
-1. **Master brief** in chat: `SUBJECT`, `AXIS`, `CONSTANTS`, plain-language meaning of Grade 1 vs 3 vs 5 on the axis.
-2. **Single sheet description** for `GenerateImage`: fold panel 1…5 wording into **one** `description`; require clear steps between neighbors.
+1. Master brief in chat: `SUBJECT`, `AXIS`, `CONSTANTS`, what grades 1 and 5 mean.
+2. Pick **four levers** for this axis (e.g. scary sword: lighting-mood, surface-wear, atmospheric-vignette, silhouette-menace).
+3. Map levers → grades **2, 3, 4, 5** (one lever each). Grade **1** = all levers at min.
 
-## Recipe
+## Prompt template (grades 2–5)
 
-### Grades on the sheet
+Include every time:
+
+- Grade **N** of 5 on **`AXIS`**.
+- Match reference **CONSTANTS** / composition / identity.
+- **Only** increase **{lever name}** by a **large, obvious** step — viewer must see the difference immediately vs reference.
+- Do **not** redesign the subject; exaggerate **that lever only**.
+
+## Orchestrator checklist
 
 ```
-Panel:   1      2      3      4      5
-Grade:  G1     G2     G3     G4     G5
-        lowest  low    mid   high   highest  (conceptual; one file)
+- [ ] CONSTANTS, brief, four levers assigned to grades 2–5
+- [ ] Gen 1 lowest (optional REF)
+- [ ] Separation check vs previous → gen 2 low … gen 5 highest
+- [ ] Present Grades 1–5; user picks; confirm in chat
 ```
 
-### Orchestrator checklist
+## Execution modes
 
-```
-- [ ] Inputs, CONSTANTS, master brief
-- [ ] One GenerateImage → <runId>-sheet.jpg (16:9 or 9:16)
-- [ ] Separation check: adjacent panels distinct on AXIS
-- [ ] Present sheet; user picks Grade 1–5; confirm in chat
-- [ ] (Optional) Hero GenerateImage if user wants full-res single image
-```
-
-### Sheet prompt (summary)
-
-Include in one description:
-
-- Contact sheet: **five equal vertical columns**, one row, shared background/constants.
-- **Panel 1:** mildest on `AXIS` (Grade 1).
-- **Panel 2:** clearly above 1, below mid (Grade 2).
-- **Panel 3:** middle of axis (Grade 3).
-- **Panel 4:** clearly high, below max (Grade 4).
-- **Panel 5:** maximum on `AXIS` (Grade 5).
-- Same composition/identity in every panel; **only** axis intensity changes.
-
-### Present and select
-
-Show the sheet; map **left → right** to **Grades 1–5**. Ask which **Grade** fits.
-
-**Cloud display:** `/opt/cursor/artifacts/` and `<img src="…" alt="Grades 1–5 contact sheet" />`.
-
-### Optional hero image
-
-After pick: one `GenerateImage` at user’s preferred `ASPECT` (e.g. `1:1`, `3:4`) with chosen grade intent + same constants (+ `REF` if any).
+| Environment | Ladder |
+|-------------|--------|
+| **Local** | Sequential or one subagent per grade (still ordered) |
+| **Cloud** | **Sequential** (each gen needs prior path); one gen per worker turn |
 
 ## On failure (stop)
 
-No auto-retry. Short block: what/when; show partial sheet if any. Wait for user.
+No auto-retry. What/when; show completed grades. Wait for user.
 
 ---
 
-v1 **skill-only** (no CLI). [CLI devil’s advocate review](../../../docs/DESIGN.md#post-ship-cli-devils-advocate-review) after production use.
+v1 **skill-only** (no CLI). Contact-sheet alternate: [DESIGN #14](../../../docs/DESIGN.md#14--single-run-contact-sheet-alternate).
