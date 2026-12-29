@@ -1,20 +1,24 @@
 # Samples
 
-## Canonical smoke test
+## Canonical smoke example
 
-Use with the gradual-building skill (no `REF` required):
+**Polygon-style bull** — sequential gradual ladder ([recipe](../docs/DESIGN.md#generation-recipe-locked-2026-12-29)): five files in `smoke-bull-polygon-gradual-v1/`.
 
 | Field | Value |
 |-------|--------|
-| `SUBJECT` | Cartoon game-style **sword icon**, simple silhouette, side view |
-| `AXIS` | **scary** (ominous / threatening mood) |
-| `SHEET_ASPECT` | `16:9` |
-| `runId` | `smoke-sword-scary` |
+| `SUBJECT` | **Bull** character, full body, game-asset style |
+| `AXIS` | **Polygon / low-poly stylization** |
+| `ASPECT` | `1:1` |
+| `runId` | `smoke-bull-polygon-gradual-v1` |
 
-Expected outcome: **one** contact sheet `<runId>-sheet.jpg` — five panels left→right = Grades 1–5 on `AXIS`. No levers, no multi-phase gens. Optional hero image after user picks a grade.
+**Levers (internal):** facet coarseness · flat color · geometry simplification · angular stylization. **Double bump** on grades 2 and 5 only.
 
-See [smoke-test.md](smoke-test.md) for the last recorded agent run (paths and notes).
+| Grade | Slot | File |
+|-------|------|------|
+| 1 | `lowest` | `smoke-bull-polygon-gradual-v1/smoke-bull-polygon-gradual-v1-lowest.jpg` |
+| 2 | `low` | `…-low.jpg` |
+| 3 | `mid` | `…-mid.jpg` |
+| 4 | `high` | `…-high.jpg` |
+| 5 | `highest` | `…-highest.jpg` |
 
-## Optional reference
-
-`knight-reference.jpg` — copy of the art-director sample knight. Use as `REF` when testing style-locked ladders (optional; not used in the minimal smoke test).
+See [smoke-test.md](smoke-test.md) for the recorded run notes.

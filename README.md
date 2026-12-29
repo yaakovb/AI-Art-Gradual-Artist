@@ -3,9 +3,9 @@
 **Repository:** [yaakovb/AI-Art-Gradual-Artist](https://github.com/yaakovb/AI-Art-Gradual-Artist)  
 **Status:** v1 skill-only workflow; production `SKILL.md` + smoke samples ship via PR. **No CLI.** Agensi deferred until all three skills ship.
 
-When a style or mood word is fuzzy (“scary,” “more cartoonish,” “less crayon-like”), this Cursor skill produces **five linked images** on one axis so you can **pick a Grade (1–5)** that matches what you meant—not five copies of the same prompt.
+When a style or mood word is fuzzy (“scary,” “more cartoonish,” “more low-poly”), this Cursor skill produces **five linked images** on one axis so you can **pick a Grade (1–5)** that matches what you meant.
 
-The workflow uses a **middle anchor**, then **parallel** higher/lower branches, then **interpolations** (see [generation recipe](docs/DESIGN.md#generation-recipe-locked)).
+The workflow is a **sequential gradual ladder**: grade 1, then each next step references only the previous image and bumps named **levers** (see [generation recipe](docs/DESIGN.md#generation-recipe-locked-2026-12-29)).
 
 ## Relationship to other skills
 
@@ -21,8 +21,8 @@ Skills are **optional to chain**. Standalone: run gradual building → pick a Gr
 
 | Topic | Decision |
 |-------|----------|
-| Images | **Five** separate `GenerateImage` calls with **reference chaining** |
-| Workflow | **3 phases** — mid anchor → parallel high/low → parallel interpolations ([details](docs/DESIGN.md)) |
+| Images | **Five** sequential `GenerateImage` calls (chain grade → grade) |
+| Workflow | Gradual ladder + lever map; double bump on grades 2 and 5 ([details](docs/DESIGN.md)) |
 | Labels | **Grade 1–5** (low→high); filenames `low` … `high` |
 | `REF` | **Optional** |
 | After pick | **Chat** until optional CLI |
@@ -33,11 +33,12 @@ Skills are **optional to chain**. Standalone: run gradual building → pick a Gr
 ```
 .cursor/skills/gradual-building/SKILL.md   # Agent workflow
 docs/DESIGN.md                              # Spec, recipe, CLI tradeoffs
+samples/smoke-bull-polygon-gradual-v1/      # Canonical example images
 ```
 
 ## Usage (future)
 
-> Run the gradual-building skill with SUBJECT "a sword icon", AXIS "scary", …
+> Run the gradual-building skill with SUBJECT "polygon style bull", AXIS "low-poly stylization", …
 
 See `docs/DESIGN.md` for inputs, the Grade map, and skill-only vs CLI.
 

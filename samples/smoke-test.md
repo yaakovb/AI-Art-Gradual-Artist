@@ -1,75 +1,42 @@
-# Smoke test record
+# Smoke test record — polygon bull
 
-**Date:** 2026-12-28 (Asia/Jerusalem)  
-**Agent:** Cloud Coding worker (gradual-building v1)  
-**Recipe:** DESIGN 3-phase ladder, hybrid elaboration, no `REF`
+**Date:** 2026-12-30 (Asia/Jerusalem)  
+**Recipe:** Sequential gradual ladder ([#15](../docs/DESIGN.md#generation-recipe-locked-2026-12-29)); double bump grades 2 and 5; no `REF`
 
 ## Inputs
 
 | Field | Value |
 |-------|--------|
-| `SUBJECT` | Cartoon game-style sword icon, simple silhouette, side view |
-| `AXIS` | scary |
+| `SUBJECT` | Bull, full body, centered, plain light-gray background |
+| `AXIS` | Polygon / low-poly stylization |
 | `ASPECT` | `1:1` |
-| `runId` | `smoke-sword-scary` |
+| `runId` | `smoke-bull-polygon-gradual-v1` |
 
-## CONSTANTS (default asset-like)
+## CONSTANTS
 
-Same sword silhouette and framing; plain light-gray background; full icon in frame with padding; no text. Only scary mood changes.
+Same bull pose and framing; plain light-gray background; full subject in frame; no text. Only polygon stylization changes between grades.
+
+## Lever map
+
+| Grade | Step |
+|-------|------|
+| 1 | All levers minimum |
+| 2 | **Double:** facet coarseness + flat color |
+| 3 | **Single:** geometry simplification |
+| 4 | **Single:** angular stylization |
+| 5 | **Double:** geometry + stylization (max) |
 
 ## Result
 
-All five slots generated successfully (phases 1 → 2 parallel → 3 parallel).
-
 | Grade | Slot | File |
 |-------|------|------|
-| 1 | low | `smoke-sword-scary/smoke-sword-scary-low.jpg` |
-| 2 | mid-low | `smoke-sword-scary/smoke-sword-scary-mid-low.jpg` |
-| 3 | mid | `smoke-sword-scary/smoke-sword-scary-mid.jpg` |
-| 4 | mid-high | `smoke-sword-scary/smoke-sword-scary-mid-high.jpg` |
-| 5 | high | `smoke-sword-scary/smoke-sword-scary-high.jpg` |
+| 1 | `lowest` | `smoke-bull-polygon-gradual-v1/smoke-bull-polygon-gradual-v1-lowest.jpg` |
+| 2 | `low` | `…-low.jpg` |
+| 3 | `mid` | `…-mid.jpg` |
+| 4 | `high` | `…-high.jpg` |
+| 5 | `highest` | `…-highest.jpg` |
 
 ## Notes
 
-- Multi-ref (`[mid, high]` / `[mid, low]`) accepted by `GenerateImage` on this run.
-- User Grade pick was not simulated (automated smoke only).
-- Re-run manually: invoke gradual-building skill with the inputs table above.
-- **v1 issue:** Grades 4 vs 5 often look very similar (weak `high` anchor).
-
----
-
-## Re-smoke v2 (2026-12-29) — stronger anchors
-
-Same inputs; `runId` **`smoke-sword-scary-v2`**.
-
-**Prompt change only:** Phase 2 `high` = clear **maximum** on ladder; `low` = clear **minimum**. Phase 3 `mid-high` explicitly **less extreme than high** with visible gap to Grade 5.
-
-| Grade | Slot | File |
-|-------|------|------|
-| 1 | low | `smoke-sword-scary-v2/smoke-sword-scary-v2-low.jpg` |
-| 2 | mid-low | `smoke-sword-scary-v2/smoke-sword-scary-v2-mid-low.jpg` |
-| 3 | mid | `smoke-sword-scary-v2/smoke-sword-scary-v2-mid.jpg` |
-| 4 | mid-high | `smoke-sword-scary-v2/smoke-sword-scary-v2-mid-high.jpg` |
-| 5 | high | `smoke-sword-scary-v2/smoke-sword-scary-v2-high.jpg` |
-
-Compare v1 vs v2 folders for Grade 4↔5 separation before adding ladder critique to SKILL.
-
----
-
-## Re-smoke v3 (2026-12-29) — mid-high biased toward mid
-
-`runId` **`smoke-sword-scary-v3`**. Phase 2 ladder max/min anchors; Grade 4 prompt: ~one-third from mid toward high, **not** near high. SKILL/DESIGN updated with separation check + bias wording (PR #2).
-
-| Grade | Slot | File |
-|-------|------|------|
-| 1–5 | … | `smoke-sword-scary-v3/smoke-sword-scary-v3-*.jpg` |
-
-If 4↔5 still collapse on icon subjects, try a subject with more axis headroom or accept ladder critique stop before user pick.
-
----
-
-## Re-smoke v4 (2026-12-29) — anchor-first recipe
-
-**New recipe:** phase 1 anchors **low** (G2) + **high** (G4); phase 2 **lowest**←low, **mid**←low+high, **highest**←high. Slots: `lowest`, `low`, `mid`, `high`, `highest`. See DESIGN + SKILL on PR #2.
-
-`runId` **`smoke-sword-scary-v4`** — files in `smoke-sword-scary-v4/`.
+- Each grade after 1 uses only the previous image as reference.
+- Re-run: invoke gradual-building skill with the inputs above (agent derives lever wording per step).
