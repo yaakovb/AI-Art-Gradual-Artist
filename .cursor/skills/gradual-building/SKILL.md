@@ -1,21 +1,21 @@
 ---
 name: gradual-building
-description: Picks the right level on one fuzzy style axis via five linked images — two anchors (low, high), one mid interpolation, extrapolated lowest/highest. One GenerateImage per worker; subagents locally, workers or sequential on Cloud. User chooses Grade 1–5.
+description: Picks the right level on one fuzzy style axis via a five-panel contact sheet (Grades 1–5) in a single GenerateImage run. User chooses Grade by panel. Optional full-res hero gen after pick.
 ---
 
 # Gradual Building
 
-You help the user **pick the right level** on one fuzzy style or mood axis by generating **five linked images**, then asking which **Grade (1–5)** matches what they meant.
+You help the user **pick the right level** on one fuzzy style or mood axis with **one contact sheet**: five panels, **Grade 1 (left) → Grade 5 (right)**, then ask which **Grade** matches what they meant.
 
 Spec: [docs/DESIGN.md](../../../docs/DESIGN.md).
 
 ## Hard rules
 
-- **One `GenerateImage` per worker** — orchestrator never fires multiple generations in one turn on Cloud. Local Cursor may use **subagents** (one gen each).
-- **Five slots:** `lowest`, `low`, `mid`, `high`, `highest` (= Grades **1–5**). No `step-NN`, no `mid-low` / `mid-high`.
-- Pass **absolute paths** in `reference_image_paths` per the recipe below.
-- Enforce **`CONSTANTS`** on every description.
-- On failure: **stop**, short what/when, show partials ([#9](../../../docs/DESIGN.md#9--failures-locked)).
+- **Default ladder = exactly one `GenerateImage`** → `<runId>-sheet.jpg`. Do **not** emit five separate ladder images unless the user explicitly asks for hero-only or an experiment.
+- **No axis levers**, no two-phase anchors, no ref-chaining between generated slots.
+- Optional user **`REF`** only in `reference_image_paths`.
+- Enforce **`CONSTANTS`** in the sheet description.
+- On failure or collapsed adjacent panels: **stop** ([#9](../../../docs/DESIGN.md#9--failures-locked)).
 - Do not run art-director or extra-prompt-thinking unless the user asks.
 
 ## Inputs
@@ -25,92 +25,65 @@ Spec: [docs/DESIGN.md](../../../docs/DESIGN.md).
 | `SUBJECT` | yes | — |
 | `AXIS` | yes | — |
 | `REF` | no | — |
-| `ASPECT` | no | `1:1` |
+| `SHEET_ASPECT` | no | `16:9` (use `9:16` for tall vertical strips if needed) |
 | `LOW_LABEL` / `HIGH_LABEL` | no | optional labels for grades 1 and 5 in chat |
 
-**`runId`** for filenames: `<runId>-lowest.jpg`, `<runId>-low.jpg`, …
-
-## Execution modes
-
-| Environment | Phase 1 (2 images) | Phase 2 (3 images) |
-|-------------|---------------------|---------------------|
-| **Local** (has `Task` / subagents) | 2 subagents in parallel | 3 subagents in parallel |
-| **Cloud** | 2 **workers** in parallel, **or** 2 sequential runs | 3 workers in parallel, **or** 3 sequential runs |
-
-Each worker: read master brief + slot intent → single `GenerateImage` → return absolute path to orchestrator.
-
-Orchestrator **waits** for phase 1 paths before starting phase 2.
+**`runId`** → filename **`<runId>-sheet.jpg`**
 
 ## Constants
 
-Post **`CONSTANTS`** in chat before phase 1. Default asset-like: same subject identity/framing, plain light-gray background (or user background lock), full subject in frame, no text; only **`AXIS`** changes.
+Post **`CONSTANTS`** in chat before generate. Default asset-like: same subject identity/framing, plain light-gray background (or user background lock), full subject in frame, no text; only **`AXIS`** changes across panels.
 
 ## Elaboration (hybrid)
 
-1. **Master brief** once in chat (`SUBJECT`, `AXIS`, `CONSTANTS`, what each slot means on the axis). **Do not** show lever names to the user ([#13](../../../docs/DESIGN.md#13--three-levers-locked)).
-2. **Three levers (internal):** before phase 1, name three distinct ways this `AXIS` can move; use the same levers for all five slots. See [lever positions](../../../docs/DESIGN.md#13--three-levers-locked).
-3. **Slot intent** at the start of each worker’s `description` (2–4 sentences): constants, axis slot, refs, and **applied** lever effects in natural language (no A/B/C labels).
+1. **Master brief** in chat: `SUBJECT`, `AXIS`, `CONSTANTS`, plain-language meaning of Grade 1 vs 3 vs 5 on the axis.
+2. **Single sheet description** for `GenerateImage`: fold panel 1…5 wording into **one** `description`; require clear steps between neighbors.
 
 ## Recipe
 
-### Grades (present in this order)
-
-| Grade | Slot | Phase |
-|-------|------|--------|
-| 1 | `lowest` | 2 |
-| 2 | `low` | 1 anchor |
-| 3 | `mid` | 2 interpolate |
-| 4 | `high` | 1 anchor |
-| 5 | `highest` | 2 |
+### Grades on the sheet
 
 ```
-lowest ─── low ─── mid ─── high ─── highest
-  G1       G2      G3      G4       G5
+Panel:   1      2      3      4      5
+Grade:  G1     G2     G3     G4     G5
+        lowest  low    mid   high   highest  (conceptual; one file)
 ```
 
 ### Orchestrator checklist
 
 ```
-- [ ] Inputs, CONSTANTS, master brief; derive three levers (internal only)
-- [ ] Phase 1: workers → `low` (G2) + `high` (G4); collect paths
-- [ ] Phase 2: workers → `lowest` (G1), `mid` (G3), `highest` (G5); collect paths
-- [ ] Separation check on AXIS (esp. high↔highest, low↔lowest)
-- [ ] Present Grades 1–5; user picks; confirm in chat
-- [ ] (Optional) Suggest art-director only if user wants
+- [ ] Inputs, CONSTANTS, master brief
+- [ ] One GenerateImage → <runId>-sheet.jpg (16:9 or 9:16)
+- [ ] Separation check: adjacent panels distinct on AXIS
+- [ ] Present sheet; user picks Grade 1–5; confirm in chat
+- [ ] (Optional) Hero GenerateImage if user wants full-res single image
 ```
 
-### Worker prompts (summary)
+### Sheet prompt (summary)
 
-Apply [three levers](../../../docs/DESIGN.md#13--three-levers-locked) inside each description (user never sees lever names).
+Include in one description:
 
-**Phase 1 — no prior generated refs** (optional user `REF` only):
-
-| Slot | Intent |
-|------|--------|
-| `low` | Grade **2** anchor on `AXIS`; **two** levers at **low**, third **neutral** |
-| `high` | Grade **4** anchor on `AXIS`; **two** levers at **high**, third **neutral** |
-
-**Phase 2:**
-
-| Slot | Refs | Intent |
-|------|------|--------|
-| `lowest` | `[low]` | Grade **1**: same two levers **farther low** + third lever **low** for punch |
-| `mid` | `[low, high]` | Grade **3**: **all three levers mid** — rebalance between anchors |
-| `highest` | `[high]` | Grade **5**: same two levers **farther high** + third lever **high** for punch |
+- Contact sheet: **five equal vertical columns**, one row, shared background/constants.
+- **Panel 1:** mildest on `AXIS` (Grade 1).
+- **Panel 2:** clearly above 1, below mid (Grade 2).
+- **Panel 3:** middle of axis (Grade 3).
+- **Panel 4:** clearly high, below max (Grade 4).
+- **Panel 5:** maximum on `AXIS` (Grade 5).
+- Same composition/identity in every panel; **only** axis intensity changes.
 
 ### Present and select
 
-Show **Grades 1→5** with slot names. Ask which **Grade** fits.
+Show the sheet; map **left → right** to **Grades 1–5**. Ask which **Grade** fits.
 
-**Cloud display:** copy to `/opt/cursor/artifacts/` and embed `<img src="…" alt="Grade N slot" />` when needed.
+**Cloud display:** `/opt/cursor/artifacts/` and `<img src="…" alt="Grades 1–5 contact sheet" />`.
 
-### Optional art-director
+### Optional hero image
 
-Suggest only if user wants critique loops; do not start without explicit request.
+After pick: one `GenerateImage` at user’s preferred `ASPECT` (e.g. `1:1`, `3:4`) with chosen grade intent + same constants (+ `REF` if any).
 
 ## On failure (stop)
 
-No auto-retry. Short block: what, when (phase + slot), partial images if any. Wait for user.
+No auto-retry. Short block: what/when; show partial sheet if any. Wait for user.
 
 ---
 

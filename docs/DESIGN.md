@@ -26,8 +26,7 @@ When a descriptor is fuzzy, the skill produces a **graded set of five images** a
 - Multi-axis grids in one run (e.g. scary × cute) unless explicitly scoped later.
 - Automatic critique / approval loops (art-director owns that).
 - Replacing “extra prompt thinking” (explore ~10 approaches before any image).
-- **Single composite grid/sheet** delivery (separate images only).
-- **Five independent prompts** along the axis without reference chaining (see [Generation recipe](#generation-recipe-locked)).
+- **Five separate full-res files** in the first pass (v1 delivers one **contact sheet**; optional hero regen after pick).
 
 ---
 
@@ -48,7 +47,7 @@ When a descriptor is fuzzy, the skill produces a **graded set of five images** a
 
 | Topic | Decision |
 |-------|----------|
-| **Workflow** | **2-phase recipe:** phase 1 → **two anchors** (`low`, `high`); phase 2 → **`lowest`**, **`mid`**, **`highest`** (see [Generation recipe](#generation-recipe-locked)). |
+| **Workflow** | **Single-run recipe:** one `GenerateImage` → **five-panel contact sheet** (Grades 1→5 left→right); see [Generation recipe](#generation-recipe-locked). |
 | **Elaboration (#12)** | **Hybrid** — master brief before phase 1; **slot intent** on each `GenerateImage` ([locked](#12--elaboration-locked)). |
 | **Anchors** | **Two** on-axis anchors at grades **2** and **4** (`low`, `high`); **one** interpolation (`mid`); extrapolate **lowest** / **highest**. |
 | **User-facing labels** | **Grade 1–5** = axis low → high. **Filename stems** match slots: `lowest`, `low`, `mid`, `high`, `highest`. |
@@ -56,7 +55,7 @@ When a descriptor is fuzzy, the skill produces a **graded set of five images** a
 | **src / handoff** | **No `src/` for v1** — paths and brief pass through the agent + SKILL only. |
 | **Constants (#8)** | **Standard defaults** for asset-like subjects; **user-declared** when only one facet should move — see [locked #8](#8--constant-locks-locked). |
 | **Failures (#9)** | **Stop** on error; short notice (what/when); present **partial** results if any — see [locked #9](#9--failures-locked). |
-| **Axis levers (#13)** | **Three internal levers** per run; user never sees names — see [Three levers](#three-levers-locked-2026-12-29). |
+| **Axis levers (#13)** | **Superseded** (2026-12-29) — single-run sheet; no levers. Prior text kept for history below. |
 
 ---
 
@@ -83,64 +82,47 @@ Present **Grades 1→5** in this order.
 
 ## Generation recipe (locked, 2026-12-29)
 
-**One `GenerateImage` per worker.** Orchestrator does not batch multiple generations in one turn on Cloud.
+**One `GenerateImage` per ladder run.** Five grades appear as **five equal panels** in a single contact sheet (one file). No multi-phase anchors, no reference chaining between generated slots, **no axis levers**.
 
 ```mermaid
 flowchart TD
-  P0[Elaborate SUBJECT + AXIS + CONSTANTS]
-  P1a[Phase 1a: low Grade 2 anchor]
-  P1b[Phase 1b: high Grade 4 anchor]
-  P2a[Phase 2a: lowest from low]
-  P2b[Phase 2b: mid from low + high]
-  P2c[Phase 2c: highest from high]
-  P0 --> P1a
-  P0 --> P1b
-  P1a --> P2a
-  P1b --> P2b
-  P1a --> P2b
-  P1b --> P2b
-  P1b --> P2c
+  P0[CONSTANTS + master brief in chat]
+  P1[One GenerateImage: 5-panel sheet]
+  P2[User picks Grade 1-5 by panel]
+  P3[Optional hero regen full-res]
+  P0 --> P1 --> P2 --> P3
 ```
 
 ### Setup
 
-1. Clarify `SUBJECT`, `AXIS`, optional `REF`, `ASPECT`, optional `LOW_LABEL` / `HIGH_LABEL`.
-2. Post **`CONSTANTS`** and **master brief** in chat (hybrid elaboration) — **not** the three levers ([#13](#13--three-levers-locked)).
-3. Derive **three levers** internally before phase 1 ([Three levers](#three-levers-locked-2026-12-29)).
-4. Choose **`runId`** for filenames (`<runId>-lowest.jpg`, …).
+1. Clarify `SUBJECT`, `AXIS`, optional `REF`, optional `LOW_LABEL` / `HIGH_LABEL`.
+2. Post **`CONSTANTS`** and **master brief** in chat (what Grade 1 vs 5 mean on `AXIS`; user can correct before generate).
+3. Choose **`runId`**; output file **`<runId>-sheet.jpg`**.
 
-### Phase 1 — two anchors (grades 2 and 4)
+### Sheet layout
 
-Run **two workers in parallel** when possible (local: subagents; Cloud: workers or sequential).
+| Field | Default |
+|-------|---------|
+| Panels | **5** equal columns, **one row**, left → right = **Grade 1 → 5** |
+| `aspect_ratio` | **`16:9`** for the sheet (landscape strip). Use **`9:16`** only when a tall vertical strip fits the subject better. |
+| `reference_image_paths` | Optional user **`REF`** only (identity / scene lock) |
+| `description` | One continuous brief: **CONSTANTS** + explicit **panel 1…5** wording on `AXIS` only; require **visible difference between every adjacent panel** |
 
-| Slot | Grade | Refs | Axis intent |
-|------|-------|------|-------------|
-| **`low`** | 2 | optional `[REF]` only | Clear **lower anchor** on `AXIS` — below mid, above lowest; not the extreme. **Levers:** push **two** levers to **low**; third lever **neutral** (does not carry the anchor). |
-| **`high`** | 4 | optional `[REF]` only | Clear **upper anchor** on `AXIS` — above mid, below highest; not the extreme. **Levers:** push **two** levers to **high**; third lever **neutral**. |
-
-Record both absolute paths before phase 2.
-
-Slot `description` text must **apply** lever positions in natural language; do **not** expose lever labels (A/B/C) to the user.
-
-### Phase 2 — lowest, mid, highest (grades 1, 3, 5)
-
-Run **three workers in parallel** when possible.
-
-| Slot | Grade | Refs | Axis intent |
-|------|-------|------|-------------|
-| **`lowest`** | 1 | `[low]` | **Below** anchor `low` on `AXIS` (grade 1 extreme). **Levers:** push the same **two** levers **farther low**; engage the **third** lever on the low side for extra punch (“oomph”). |
-| **`mid`** | 3 | `[low, high]` | **Between** anchors — **only interpolation** in this recipe. **Levers:** pull **all three** toward **middle** on `AXIS` (rebalance; not an extreme on any lever). |
-| **`highest`** | 5 | `[high]` | **Above** anchor `high` on `AXIS` (grade 5 extreme). **Levers:** push the same **two** levers **farther high**; engage the **third** lever on the high side for extra punch. |
+Do **not** split into five separate `GenerateImage` calls for the default ladder pass.
 
 ### Ladder separation check
 
-Before present, **Read** adjacent grades on `AXIS` (especially **high vs highest**, **low vs lowest**, **low vs mid**). If a pair is indistinguishable, **stop** ([#9](#9--failures-locked)) and report which pair; wait for user before regen.
+**Read** the sheet. If any **adjacent panels** (1↔2, 2↔3, 3↔4, 4↔5) look the same on `AXIS`, **stop** ([#9](#9--failures-locked)), say which pair, wait for user before regen.
 
-### After all five
+### After the sheet
 
-1. Present **Grades 1–5** with thumbnails/paths.
-2. User picks a **Grade**; confirm in **chat**.
-3. Optionally **suggest** art-director with refined `DESC` / chosen level — user must opt in.
+1. Present the sheet; label **Grades 1–5** left to right.
+2. User picks a **Grade**; confirm in **chat** (panel position = grade).
+3. **Optional hero:** if the user wants a full-resolution single image, one follow-up `GenerateImage` using the chosen grade’s intent + same `CONSTANTS` (and `REF` if used). Not automatic.
+
+### Deprecated (smoke history only)
+
+Earlier v1 drafts used **two-phase anchor chaining** and **#13 three levers** — kept below for history; **do not** use for new runs unless explicitly experimenting.
 
 ---
 
@@ -333,9 +315,9 @@ Each slot intent must reflect [three-lever](#13--three-levers-locked) positions 
 
 ---
 
-### #13 — Three levers (locked)
+### #13 — Three levers (superseded)
 
-**Yaakov (2026-12-29):** Before generating, the agent names **three distinct ways** the image can move on `AXIS`. **User does not see lever names** — they stay in orchestrator/worker reasoning and in each `GenerateImage` description as applied effects only.
+**Yaakov (2026-12-29):** Before generating, the agent names **three distinct ways** the image can move on `AXIS`. **Superseded** by [#14](#14--single-run-contact-sheet-locked) — kept for history. **User does not see lever names** — they stay in orchestrator/worker reasoning and in each `GenerateImage` description as applied effects only.
 
 **Why:** A single adjective (“scary,” “cartoony”) makes the model mix unrelated cues run to run. Fixing **which two levers define the anchors** and **which lever adds extreme punch** keeps the ladder comparable.
 
@@ -378,6 +360,14 @@ Refs ([phase 2](#phase-2--lowest-mid-highest-grades-1-3-5)) still apply; levers 
 
 ---
 
+### #14 — Single-run contact sheet (locked)
+
+**Yaakov (2026-12-29):** One `GenerateImage`, five panels in one file, Grades **1→5** left→right. Same **CONSTANTS** in every panel; only **`AXIS`** intensity changes. **No levers**, no anchor phases. User picks a **Grade** by panel; optional later hero gen at full resolution.
+
+Smoke examples: `smoke-sword-scary-single-v2-sheet.jpg`, `smoke-wife-cartoon-single-v2-sheet.jpg` (project media).
+
+---
+
 ## Open questions still open
 
 _None blocking gradual-building v1 implementation._
@@ -393,7 +383,8 @@ _None blocking gradual-building v1 implementation._
 | **10** | **Agensi / marketplace layout** — decide when **all three** skills are finished (deferred, not blocking v1). |
 | **11** | Cloud push access — granted 2026-12-25. |
 | **12** | **Elaboration** — **hybrid** master brief + per-slot intent (2026-12-28). |
-| **13** | **Three levers** — internal only; anchor = 2 levers low/high; extremes + third; mid = center all three (2026-12-29). |
+| **13** | **Three levers** — tried 2026-12-29; **superseded** by single contact sheet (no levers). |
+| **14** | **Single-run contact sheet** — one `GenerateImage`, five panels = Grades 1–5 (2026-12-29). |
 
 ---
 
