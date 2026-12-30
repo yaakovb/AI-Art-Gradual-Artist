@@ -1,6 +1,6 @@
 ---
 name: gradual-building
-description: Picks the right level on one fuzzy axis via five sequential images (Grade 1 then chain). Each step references only the previous image and bumps one named lever with an obvious visible delta. No interpolation.
+description: Picks the right level on one fuzzy axis via five sequential images (Grade 1 then chain). Double bump on grades 2 and 5; single LARGE lever on 3–4. No interpolation.
 ---
 
 # Gradual Building

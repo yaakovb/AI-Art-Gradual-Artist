@@ -21,9 +21,10 @@ Skills are **optional to chain**. Standalone: run gradual building → pick a Gr
 
 | Topic | Decision |
 |-------|----------|
-| Images | **Five** sequential `GenerateImage` calls (chain grade → grade) |
-| Workflow | Gradual ladder + lever map; double bump on grades 2 and 5 ([details](docs/DESIGN.md)) |
-| Labels | **Grade 1–5** (low→high); filenames `low` … `high` |
+| Images | **Five** sequential `GenerateImage` calls; each grade after 1 refs **only the previous** image |
+| Workflow | **Gradual ladder:** grade 1 baseline, then **four levers** (L1–L4); **double bump** on grades **2** and **5**, single LARGE lever on **3–4** ([recipe](docs/DESIGN.md#generation-recipe-locked-2026-12-29)) |
+| Labels | **Grade 1–5** (axis low→high); filename slots `lowest`, `low`, `mid`, `high`, `highest` |
+| Sample | Evil goblin fighter — `samples/smoke-goblin-evil-gradual-v1/` |
 | `REF` | **Optional** |
 | After pick | **Chat** until optional CLI |
 | `npm` CLI | **None for v1** — [skill-only](docs/DESIGN.md#cli-decision-locked); [devil’s advocate review](docs/DESIGN.md#post-ship-cli-devils-advocate-review) after ship |

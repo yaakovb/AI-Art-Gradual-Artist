@@ -12,7 +12,7 @@ You often know *roughly* what you want (“scary,” “more cartoonish,” “l
 
 ## Goal
 
-When a descriptor is fuzzy, the skill produces a **graded set of five images** along one explicit dimension using a **fixed two-phase recipe** (**two anchors** + **one interpolation** + **two extrapolations**), with reference chaining—not five independent copies of the same prompt. The user **picks a Grade (1–5)** that matches their intent. That choice may optionally inform a later art-director run; gradual building can also end after selection.
+When a descriptor is fuzzy, the skill produces a **graded set of five images** along one explicit dimension using a **sequential gradual ladder**: grade 1 alone, then each next grade references only the previous image and bumps **named levers** (with **double bump** on grades 2 and 5). The user **picks a Grade (1–5)** that matches their intent. That choice may optionally inform a later art-director run; gradual building can also end after selection.
 
 ## Scope
 
@@ -26,7 +26,7 @@ When a descriptor is fuzzy, the skill produces a **graded set of five images** a
 - Multi-axis grids in one run (e.g. scary × cute) unless explicitly scoped later.
 - Automatic critique / approval loops (art-director owns that).
 - Replacing “extra prompt thinking” (explore ~10 approaches before any image).
-- **Five separate full-res files** in the first pass (v1 delivers one **contact sheet**; optional hero regen after pick).
+- Optional **contact-sheet preview** in one `GenerateImage` (alternate only; default is five separate files).
 
 ---
 
@@ -47,15 +47,15 @@ When a descriptor is fuzzy, the skill produces a **graded set of five images** a
 
 | Topic | Decision |
 |-------|----------|
-| **Workflow** | **Single-run recipe:** one `GenerateImage` → **five-panel contact sheet** (Grades 1→5 left→right); see [Generation recipe](#generation-recipe-locked). |
-| **Elaboration (#12)** | **Hybrid** — master brief before phase 1; **slot intent** on each `GenerateImage` ([locked](#12--elaboration-locked)). |
-| **Anchors** | **Two** on-axis anchors at grades **2** and **4** (`low`, `high`); **one** interpolation (`mid`); extrapolate **lowest** / **highest**. |
+| **Workflow** | **Sequential gradual ladder** — five `GenerateImage` calls; chain grade→grade; four levers; double bump grades **2** and **5**; see [Generation recipe](#generation-recipe-locked-2026-12-29). |
+| **Elaboration (#12)** | **Hybrid** — master brief + lever map before grade 1; **slot intent** on each `GenerateImage` ([locked](#12--elaboration-locked)). |
 | **User-facing labels** | **Grade 1–5** = axis low → high. **Filename stems** match slots: `lowest`, `low`, `mid`, `high`, `highest`. |
-| **Parallelism** | **One `GenerateImage` per worker.** Local: **subagents** (2 in phase 1, 3 in phase 2). Cloud: **multiple workers** or **sequential** — never multiple generations in one agent turn. |
+| **Parallelism** | **One `GenerateImage` per step** (sequential on Cloud until prior path exists). Local may use one subagent per grade. |
 | **src / handoff** | **No `src/` for v1** — paths and brief pass through the agent + SKILL only. |
 | **Constants (#8)** | **Standard defaults** for asset-like subjects; **user-declared** when only one facet should move — see [locked #8](#8--constant-locks-locked). |
 | **Failures (#9)** | **Stop** on error; short notice (what/when); present **partial** results if any — see [locked #9](#9--failures-locked). |
-| **Axis levers (#13)** | **Superseded** (2026-12-29) — single-run sheet; no levers. Prior text kept for history below. |
+| **Levers** | **Four** levers per run; **double bump** grades 2 and 5 only (2026-12-30). |
+| **Sample** | `samples/smoke-goblin-evil-gradual-v1/` |
 
 ---
 
@@ -63,13 +63,13 @@ When a descriptor is fuzzy, the skill produces a **graded set of five images** a
 
 **Grade number = position on axis.** Filename stem = slot name (no `step-NN`).
 
-| Grade | Slot (filename) | Phase |
-|-------|-----------------|--------|
-| **1** | `lowest` | 2 — extrapolate below anchor `low` |
-| **2** | `low` | **1 — anchor** |
-| **3** | `mid` | 2 — **only interpolation** (between `low` and `high`) |
-| **4** | `high` | **1 — anchor** |
-| **5** | `highest` | 2 — extrapolate above anchor `high` |
+| Grade | Slot (filename) | Chain step |
+|-------|-----------------|------------|
+| **1** | `lowest` | Generate; optional user `REF` only |
+| **2** | `low` | Ref `[lowest]`; **double bump** |
+| **3** | `mid` | Ref `[low]`; single lever |
+| **4** | `high` | Ref `[mid]`; single lever |
+| **5** | `highest` | Ref `[high]`; **double bump** |
 
 ```
 axis:  lowest ─── low ─── mid ─── high ─── highest
@@ -385,11 +385,13 @@ Refs ([phase 2](#phase-2--lowest-mid-highest-grades-1-3-5)) still apply; levers 
 
 ---
 
-### #14 — Single-run contact sheet (locked)
+### #14 — Single-run contact sheet (alternate)
 
-**Yaakov (2026-12-29):** One `GenerateImage`, five panels in one file, Grades **1→5** left→right. Same **CONSTANTS** in every panel; only **`AXIS`** intensity changes. **No levers**, no anchor phases. User picks a **Grade** by panel; optional later hero gen at full resolution.
+**Yaakov (2026-12-29):** Optional preview — one `GenerateImage`, five panels left→right. **Not** the default v1 recipe (see [#15](#generation-recipe-locked-2026-12-29)).
 
-Canonical repo samples: `samples/smoke-goblin-evil-gradual-v1/` (five grades).
+### #15 — Sequential gradual ladder (locked)
+
+**Yaakov (2026-12-30):** Five chained images; four levers; **double bump** grades 2 and 5; noticeable delta per step. Canonical samples: `samples/smoke-goblin-evil-gradual-v1/`.
 
 ---
 
@@ -408,8 +410,9 @@ _None blocking gradual-building v1 implementation._
 | **10** | **Agensi / marketplace layout** — decide when **all three** skills are finished (deferred, not blocking v1). |
 | **11** | Cloud push access — granted 2026-12-25. |
 | **12** | **Elaboration** — **hybrid** master brief + per-slot intent (2026-12-28). |
-| **13** | **Three levers** — tried 2026-12-29; **superseded** by single contact sheet (no levers). |
-| **14** | **Single-run contact sheet** — one `GenerateImage`, five panels = Grades 1–5 (2026-12-29). |
+| **13** | **Three hidden levers** — superseded (history). |
+| **14** | **Contact sheet** — optional alternate (not default). |
+| **15** | **Sequential gradual ladder** + four levers + G2/G5 double bump (2026-12-30). |
 
 ---
 
