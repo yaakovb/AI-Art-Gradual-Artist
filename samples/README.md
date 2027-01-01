@@ -8,6 +8,7 @@
 |-------|--------|
 | `SUBJECT` | **Goblin fighter**, full body, game character |
 | `AXIS` | **Evil** (wickedness / menace) |
+| `CONSTANTS` | Dark-gray background (locked for this smoke run; skill default is light-gray) |
 | `ASPECT` | `1:1` |
 | `runId` | `smoke-goblin-evil-gradual-v1` |
 

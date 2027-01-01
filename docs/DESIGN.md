@@ -1,8 +1,8 @@
 # Gradual building — design specification
 
-**Version:** docs draft (2026-12-29)  
+**Version:** v1 spec (2026-12-30, docs sync 2027-01-01)  
 **Repo:** [yaakovb/AI-Art-Gradual-Artist](https://github.com/yaakovb/AI-Art-Gradual-Artist)  
-**Implementation:** v1 spec locked in **Confirmed decisions** (chat through 2026-12-28). Agensi layout waits until all three skills ship ([#10](#open-questions-still-open)).
+**Implementation:** v1 locked in **Confirmed decisions** and [generation recipe](#generation-recipe-locked-2026-12-29). Production [SKILL.md](../.cursor/skills/gradual-building/SKILL.md) matches [#15](#15--sequential-gradual-ladder-locked). Agensi layout waits until all three skills ship ([#10](#open-questions-still-open)).
 
 ---
 
@@ -26,7 +26,7 @@ When a descriptor is fuzzy, the skill produces a **graded set of five images** a
 - Multi-axis grids in one run (e.g. scary × cute) unless explicitly scoped later.
 - Automatic critique / approval loops (art-director owns that).
 - Replacing “extra prompt thinking” (explore ~10 approaches before any image).
-- Optional **contact-sheet preview** in one `GenerateImage` (alternate only; default is five separate files).
+- **Default:** five separate files. Optional **contact-sheet preview** in one `GenerateImage` — [alternate only](#14--single-run-contact-sheet-alternate).
 
 ---
 
@@ -43,7 +43,7 @@ When a descriptor is fuzzy, the skill produces a **graded set of five images** a
 | **`REF`** | **Optional** — style/identity lock when needed |
 | After user picks | **Chat for now** — on-disk JSON only if CLI is added |
 
-### Workflow, labels, and files (chat, 2026-12-25–27)
+### Workflow, labels, and files (chat, 2026-12-25–30)
 
 | Topic | Decision |
 |-------|----------|
@@ -82,24 +82,24 @@ Present **Grades 1→5** in this order.
 
 ## Generation recipe (locked, 2026-12-29)
 
-**Five sequential `GenerateImage` calls** — no interpolation, no contact sheet by default. **Grade 1** is generated alone; grades **2–5** each use **only the immediately previous grade** as `reference_image_paths`. **No** “more scary” without naming the **one lever** that jumps this step.
+**Five sequential `GenerateImage` calls** — no interpolation, no contact sheet by default. **Grade 1** is generated alone; grades **2–5** each use **only the immediately previous grade** as `reference_image_paths`. **No** generic “more AXIS” — each step names the **lever(s)** and a **concrete visible change** (two levers on grades 2 and 5, one on 3 and 4).
 
 ```mermaid
 flowchart LR
   G1[Grade 1 lowest]
-  G2[Grade 2 + lever]
-  G3[Grade 3 + lever]
-  G4[Grade 4 + lever]
-  G5[Grade 5 + lever]
+  G2[Grade 2 + 2 levers]
+  G3[Grade 3 + 1 lever]
+  G4[Grade 4 + 1 lever]
+  G5[Grade 5 + 2 levers]
   G1 --> G2 --> G3 --> G4 --> G5
 ```
 
 ### Setup
 
 1. Clarify `SUBJECT`, `AXIS`, optional `REF`, `ASPECT`, optional `LOW_LABEL` / `HIGH_LABEL`.
-2. Post **`CONSTANTS`** and **master brief** in chat.
-3. Pick **four high-impact levers** for this `AXIS` (internal names); assign **one lever per step** for grades 2–5. Grade 1 sets all levers at minimum.
-4. Choose **`runId`**; filenames **`<runId>-lowest.jpg`** … **`<runId>-highest.jpg`**.
+2. Post **`CONSTANTS`** and **master brief** in chat (what grades 1 and 5 mean on the axis, four lever names).
+3. Pick **four high-impact levers** L1–L4 for this `AXIS`. Grade 1 sets all at minimum; grades 2–5 follow the [lever table](#per-grade-generation-no-interpolation) (double bump on 2 and 5).
+4. Agent chooses **`runId`**; filenames **`<runId>-lowest.jpg`** … **`<runId>-highest.jpg`**; pass each as `GenerateImage` `filename`, `ASPECT` as `aspect_ratio`, chain returned paths.
 
 ### Per-grade generation (no interpolation)
 
@@ -119,7 +119,9 @@ Assign **four levers** (L1–L4) at setup. Default pairing:
 | 2 | **L1 + L2** (double bump — kick off the ladder) |
 | 3 | **L3** only (single, LARGE) |
 | 4 | **L4** only (single, LARGE) |
-| 5 | **L3 + L4** or **L4 + compound** (double bump — land the top) |
+| 5 | **L3 + L4** to **maximum** (double bump — land the top) |
+
+**Compound** (grade 5): push both levers to their **extreme** for this run; levers already moved in grades 3–4 **stay** at those levels unless this step maxes them.
 
 Grades **3–4** use **one** lever only (no double bump). Double bump applies **only** to grades **2** and **5**.
 
@@ -134,7 +136,7 @@ Each prompt for grades **2–5** must:
 
 ### Ladder separation check
 
-After each grade (or before present), **Read** against the previous image. If the new grade is **barely or not distinguishable** on `AXIS`, **stop** ([#9](#9--failures-locked)), report the pair, and wait — do not silently continue the chain.
+After **each of grades 2–5**, **Read** the new image **and** the previous one. If the difference on `AXIS` is **not obvious at a glance**, **stop** ([#9](#9--failures-locked)), report the pair, show grades completed so far, and wait — do not silently continue the chain.
 
 ### After all five
 
@@ -147,14 +149,14 @@ Optional one-shot five-panel preview when the user asks; not the default ladder.
 
 ### Deprecated (smoke history only)
 
-Two-phase anchor chaining, hidden three-lever anchors ([#13](#13--three-levers-superseded)), and mid interpolation — history only.
+Two-phase anchor chaining, hidden three-lever anchors ([#13](#13--three-hidden-levers-history)), contact-sheet-as-default ([#14](#14--single-run-contact-sheet-alternate)), and mid interpolation — history only.
 
 ---
 
 ## Agent workflow (summary)
 
 1. Clarify inputs → elaborate brief.  
-2. Run [generation recipe](#generation-recipe-locked).  
+2. Run [generation recipe](#generation-recipe-locked-2026-12-29).  
 3. Present **Grades 1–5**.  
 4. Record pick in chat (CLI persistence TBD).  
 5. Optional art-director suggestion.
@@ -167,16 +169,17 @@ Two-phase anchor chaining, hidden three-lever anchors ([#13](#13--three-levers-s
 |-------|----------|--------|
 | `SUBJECT` | yes | What to depict (e.g. “a sword icon”, “the knight from REF”). |
 | `AXIS` | yes | The fuzzy dimension (e.g. “scary”, “cartoonish vs crayon”). |
-| `REF` | optional | Pass to `GenerateImage` when style/identity should match a reference (often phase 1). |
+| `CONSTANTS` | yes (in chat) | What must not drift; see [locked #8](#8--constant-locks-locked). |
+| `REF` | optional | Pass to `GenerateImage` on **grade 1 only** when style/identity should match a reference. |
 | `ASPECT` | default `1:1` | `1:1`, `4:3`, `3:4`, `16:9`, `9:16` (align with art-director). |
-| `LOW_LABEL` / `HIGH_LABEL` | optional | Endpoint words for Grades 1 and 5 in chat (filenames stay `low` / `high`). |
+| `LOW_LABEL` / `HIGH_LABEL` | optional | Endpoint words for Grades 1 and 5 in chat (filename stems stay `lowest` / `highest`). |
 
 `STEPS` override is **out of scope** for v1 (fixed five-image recipe).
 
 ## Generation constraints
 
 - Images **only** via Cursor native `GenerateImage`.
-- **One call per image**; filename stems use **axis slots** (`low` … `high`), not `step-NN`.
+- **One call per image**; filename stems use **axis slots** (`lowest` … `highest`), not `step-NN`.
 - Constants: [locked #8](#8--constant-locks-locked).
 - Failures: [locked #9](#9--failures-locked).
 
@@ -196,13 +199,13 @@ Separate listing with this repo URL. Agensi packaging/layout: deferred until all
 
 ## CLI decision (locked)
 
-**Yaakov (2026-12-27): v1 ships without an `npm` CLI** — no `package.json`, no `src/`, no `runs/` bookkeeping. The skill passes image paths between phases via the agent and the checklist in `SKILL.md`.
+**Yaakov (2026-12-27): v1 ships without an `npm` CLI** — no `package.json`, no `src/`, no `runs/` bookkeeping. The skill passes image paths grade-to-grade via the agent and the checklist in `SKILL.md`.
 
 A CLI is **not** required for the recipe; it would only add persistence, validation, and handoff ergonomics. We explicitly deferred it for v1.
 
 ### How v1 works (skill-only)
 
-SKILL provides the phase checklist, mapping table, and ref rules. The agent stores paths in the turn, presents Grades 1–5, records the user’s choice in chat.
+SKILL provides the grade checklist, lever map, and ref rules. The agent stores paths in the turn, presents Grades 1–5, records the user’s choice in chat.
 
 | Pros (why we chose this) | Cons (accepted for v1) |
 |--------------------------|-------------------------|
@@ -253,13 +256,13 @@ Short write-up: **recommend CLI / keep skill-only / hybrid** (e.g. optional CLI)
 
 ---
 
-## Open decisions — guides (#8, #9, #12)
+## Locked guides (#8, #9, #12)
 
-Answer in the Coding chat before fleshing out production `SKILL.md` behavior beyond the locked recipe.
+Behavior is specified in [SKILL.md](../.cursor/skills/gradual-building/SKILL.md) and the [generation recipe](#generation-recipe-locked-2026-12-29). Below: locked decisions plus historical option notes.
 
 ### #8 — Constant locks (locked)
 
-**Yaakov (2026-12-27):** Use the **standard default** below for asset-like `SUBJECT`s. If the user clearly wants **only one facet** to move on the axis, ask what must not change and record **`CONSTANTS`** in chat before phase 1.
+**Yaakov (2026-12-27):** Use the **standard default** below for asset-like `SUBJECT`s. If the user clearly wants **only one facet** to move on the axis, ask what must not change and record **`CONSTANTS`** in chat before **grade 1**.
 
 **Standard default (asset-like icons, characters, props):**
 
@@ -269,7 +272,7 @@ Answer in the Coding chat before fleshing out production `SKILL.md` behavior bey
 
 **User-declared:** When the user says e.g. “only scarier **expression**” or “same sword silhouette”, confirm `CONSTANTS` explicitly (pose, camera, background, etc.) and hold them in every `GenerateImage` description.
 
-State the chosen constants in chat **before** phase 1 so the user can correct them.
+State the chosen constants in chat **before** grade 1 so the user can correct them.
 
 ---
 
@@ -292,18 +295,20 @@ State the chosen constants in chat **before** phase 1 so the user can correct th
 
 ### #9 — Failures (locked)
 
-**Yaakov (2026-12-27):** If something goes wrong, **stop** the workflow (no automatic retry loops, no silent best-effort completion of phase 3).
+**Yaakov (2026-12-27):** If something goes wrong, **stop** the workflow (no automatic retry loops, no silent continuation after a failed or collapsed step).
 
-1. Give a **clear, short** notice: **what** failed and **when** (phase + axis slot + generation image if helpful).
+1. Give a **clear, short** notice: **what** failed and **when** (grade + axis slot + generation image if helpful).
 2. Say whether a **partial result** exists.
 3. If any images were produced, **present** them (paths/thumbnails), labeled by slot and Grade where known.
-4. Do **not** continue to later phases that depend on the missing/failed step unless the user explicitly asks to retry or continue.
+4. Do **not** continue to later grades that depend on the missing/failed step unless the user explicitly asks to retry or continue.
 
 ---
 
-### #9 — Failed or uneven steps (reference — options considered)
+### #9 — Failed or uneven steps (history — superseded 3-phase recipe)
 
-**Why it matters:** One bad `GenerateImage` breaks interpolation (phase 3 needs both endpoints). Uneven quality still lets the user pick, but misleads calibration.
+*Written for an old anchor + interpolation workflow; v1 uses the [sequential ladder](#generation-recipe-locked-2026-12-29) instead.*
+
+**Why it mattered then:** One bad `GenerateImage` could break mid-interpolation. Uneven quality still lets the user pick, but misleads calibration.
 
 **Scenarios:**
 
@@ -319,67 +324,30 @@ State the chosen constants in chat **before** phase 1 so the user can correct th
 | **Redo dependent branch** | If `mid-high` fails, redo `high` then `mid-high` | Fixes broken refs | More generations |
 | **Redo from mid** | If phase 2/3 unusable, regenerate from `mid` anchor | Clean slate | Expensive |
 | **Best-effort** | Show what we have; warn which Grade is suspect | Always finishes | Poor UX for picking |
-| **User gate** | After each phase (or on failure), show preview; user says continue / retry | Control | Slower |
-
-**Dependencies:** Phase 3 **cannot** run until phase 2 paths exist for both branches. SKILL should say: **block phase 3** until `low`, `mid`, and `high` paths are valid.
+| **User gate** | After each grade (or on failure), show preview; user says continue / retry | Control | Slower |
 
 ---
 
 ### #12 — Elaboration (locked)
 
-**Yaakov (2026-12-28): Hybrid**
+**Yaakov (2026-12-28, updated for #15): Hybrid**
 
-1. **Master brief (once, in chat before phase 1):** subject, `AXIS`, `CONSTANTS`, and what **mid / high / low / between** mean for this run. User can correct it before any image generates.
-2. **Slot intent (each of five `GenerateImage` calls):** prepend 2–4 sentences to the `description` — axis slot name, how this slot relates on the axis (e.g. “between mid and high on scary”), same constants, which refs.
-
-**Example slot line:** “Slot `mid-high`: between mid and high on scary; keep all CONSTANTS; match refs mid + high.”
+1. **Master brief (once, in chat before grade 1):** `SUBJECT`, `AXIS`, `CONSTANTS`, what **grade 1** and **grade 5** mean on the axis, and **four internal lever names** (L1–L4). User can correct before any image generates.
+2. **Per-grade intent (each `GenerateImage`):** slot name, grade N of 5, match previous image + **CONSTANTS**, **name the lever(s)** for this step and the **concrete visual change** (see [lever table](#per-grade-generation-no-interpolation)). Show full prompts when the user calibrates or asks.
 
 Not the same as **extra prompt thinking** (~10 global approaches); ladder-only unless the user asks for that skill.
 
-Each slot intent must reflect [three-lever](#13--three-levers-locked) positions in prose (constants + axis level), without naming levers to the user.
-
 ---
 
-### #13 — Three levers (superseded)
+### #13 — Three hidden levers (history)
 
-**Yaakov (2026-12-29):** Before generating, the agent names **three distinct ways** the image can move on `AXIS`. **Superseded** by [#14](#14--single-run-contact-sheet-locked) — kept for history. **User does not see lever names** — they stay in orchestrator/worker reasoning and in each `GenerateImage` description as applied effects only.
-
-**Why:** A single adjective (“scary,” “cartoony”) makes the model mix unrelated cues run to run. Fixing **which two levers define the anchors** and **which lever adds extreme punch** keeps the ladder comparable.
-
-#### Derive once per run (internal)
-
-1. Name three levers in one short internal line each (e.g. “lighting contrast,” “surface wear,” “silhouette sharpness”).
-2. Assign the **same three** for all five slots; only **positions** change.
-
-#### Lever positions by slot
-
-| Slot | Grade | Lever 1 & 2 | Lever 3 |
-|------|-------|-------------|---------|
-| `low` | 2 | **Low** | **Neutral** (not used to define the anchor) |
-| `high` | 4 | **High** | **Neutral** |
-| `lowest` | 1 | **Farther low** (beyond `low`) | **Low** — extra punch on the low side |
-| `highest` | 5 | **Farther high** (beyond `high`) | **High** — extra punch on the high side |
-| `mid` | 3 | **Middle** — pull back from both anchors | **Middle** — same |
-
-**Pairing:** Use the **same** two levers on `low`/`high` and on `lowest`/`highest` (only intensity changes). The **third** lever is the one that stays neutral on anchors and carries extremes + mid rebalance.
-
-Refs ([phase 2](#phase-2--lowest-mid-highest-grades-1-3-5)) still apply; levers shape **wording** inside each description.
-
-#### Internal examples (do not paste lever names to user)
-
-**Sword icon · `AXIS` scary · CONSTANTS locked**
-
-| Lever (internal) | Low end | High end |
-|------------------|---------|----------|
-| Lighting & atmosphere | Flat, even studio light | Heavy shadow, cold grade, vignette |
-| Blade wear story | Clean steel | Rust, stains, violent history |
-| Line energy | Soft, ceremonial edges | Angular, predatory silhouette details |
+**Yaakov (2026-12-29):** Three internal levers with hidden anchor pairing — **superseded** by [#14](#14--single-run-contact-sheet-alternate) (default briefly) then [#15](#15--sequential-gradual-ladder-locked) (current). Kept as a one-line record only; do not implement.
 
 ---
 
 ### #14 — Single-run contact sheet (alternate)
 
-**Yaakov (2026-12-29):** Optional preview — one `GenerateImage`, five panels left→right. **Not** the default v1 recipe (see [#15](#generation-recipe-locked-2026-12-29)).
+**Yaakov (2026-12-29):** Optional preview — one `GenerateImage`, five panels left→right. Was the default recipe on 2026-12-29 until [#15](#15--sequential-gradual-ladder-locked); **now alternate only** (see [generation recipe](#generation-recipe-locked-2026-12-29)).
 
 ### #15 — Sequential gradual ladder (locked)
 
@@ -397,18 +365,17 @@ _None blocking gradual-building v1 implementation._
 |---|------------|
 | **6** | Ladder UX: **Grades 1–5** low→high; fixed recipe above (not user-chosen gen order). |
 | **4b** | **No CLI for v1** (2026-12-27); [post-ship devil’s advocate review](#post-ship-cli-devils-advocate-review) before any CLI work. |
-| **8** | **Constants** — standard asset defaults + user-declared when one facet moves; state in chat before phase 1 (2026-12-27). |
+| **8** | **Constants** — standard asset defaults + user-declared when one facet moves; state in chat before grade 1 (2026-12-27). |
 | **9** | **Failures** — stop; short what/when notice; present partial results if any (2026-12-27). |
 | **10** | **Agensi / marketplace layout** — decide when **all three** skills are finished (deferred, not blocking v1). |
 | **11** | Cloud push access — granted 2026-12-25. |
 | **12** | **Elaboration** — **hybrid** master brief + per-slot intent (2026-12-28). |
-| **13** | **Three hidden levers** — superseded (history). |
-| **14** | **Contact sheet** — optional alternate (not default). |
+| **13** | **Three hidden levers** — superseded by #15 (history). |
+| **14** | **Contact sheet** — was default 2026-12-29; now alternate only. |
 | **15** | **Sequential gradual ladder** + four levers + G2/G5 double bump (2026-12-30). |
 
 ---
 
 ## References
 
-- Project ideas (Idea 1): Cursor Project store `docs/other-skill-ideas.md`
-- Workflow tone: [AI-Art-Director `SKILL.md`](https://github.com/yaakovb/AI-Art-Director/blob/main/.cursor/skills/art-director/SKILL.md)
+- Sibling skill: [AI-Art-Director `SKILL.md`](https://github.com/yaakovb/AI-Art-Director/blob/main/.cursor/skills/art-director/SKILL.md)
