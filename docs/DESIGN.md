@@ -375,14 +375,6 @@ Refs ([phase 2](#phase-2--lowest-mid-highest-grades-1-3-5)) still apply; levers 
 | Blade wear story | Clean steel | Rust, stains, violent history |
 | Line energy | Soft, ceremonial edges | Angular, predatory silhouette details |
 
-**Gym portrait · `AXIS` cartoony · CONSTANTS locked**
-
-| Lever (internal) | Low end | High end |
-|------------------|---------|----------|
-| Outline / cel | Barely outlined | Bold ink, flat color blocks |
-| Face simplification | Photo-like features | Toon ratios, minimal texture |
-| Render family | Semi-real illustration | Graphic animation still |
-
 ---
 
 ### #14 — Single-run contact sheet (alternate)
